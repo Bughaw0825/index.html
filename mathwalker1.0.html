@@ -352,13 +352,22 @@
             </div>
 
             <!-- Interactive Stage Canvas where Numbers Walk -->
-            <div id="equationStage" class="relative flex-1 min-h-0 stage-floor flex items-center justify-center px-2 sm:px-6 py-1 overflow-hidden select-none">
+            <div id="equationStage" class="relative flex-1 min-h-0 stage-floor flex flex-col items-center justify-center px-2 sm:px-6 py-2 overflow-hidden select-none gap-2">
                 <!-- Decorative Background Clouds -->
                 <div class="absolute top-2 left-8 text-sky-200/70 text-2xl sm:text-3xl pointer-events-none"><i class="fa-solid fa-cloud"></i></div>
                 <div class="absolute top-4 right-12 text-sky-200/70 text-3xl sm:text-4xl pointer-events-none"><i class="fa-solid fa-cloud"></i></div>
                 
                 <!-- Stage Ground Line -->
                 <div class="absolute bottom-2 left-0 right-0 h-2 bg-gradient-to-r from-emerald-300 via-green-400 to-emerald-300 opacity-60 rounded-full mx-4"></div>
+
+                <!-- Custom Teacher Word/Challenge Question Card (Shown when Teacher encodes free-text questions) -->
+                <div id="customQuestionBanner" class="hidden relative z-10 max-w-3xl w-full bg-white/95 backdrop-blur-xs border-2 border-indigo-200 rounded-2xl px-4 py-2.5 shadow-md text-center">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-0.5 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <span>Teacher Challenge Question</span>
+                    </div>
+                    <p id="customQuestionPromptText" class="font-playful text-base sm:text-xl md:text-2xl font-bold text-slate-800 leading-snug break-words max-h-28 overflow-y-auto"></p>
+                </div>
 
                 <!-- Walking Characters Container -->
                 <div id="walkersContainer" class="relative z-10 flex items-end justify-center gap-0.5 sm:gap-1.5 md:gap-2.5 w-full max-w-5xl flex-wrap sm:flex-nowrap">
@@ -369,10 +378,10 @@
             <!-- ANSWER INPUT & INTERACTION DECK (Compact & Guaranteed Zero Scroll) -->
             <div class="bg-slate-50 border-t border-slate-100 px-3 sm:px-4 py-2 shrink-0">
                 <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3">
-                    <!-- Answer Form -->
+                    <!-- Answer Form (Supports both numbers and text answers) -->
                     <form id="answerForm" onsubmit="checkAnswer(event)" class="w-full md:w-auto flex items-center justify-center gap-1.5 sm:gap-2 shrink-0">
-                        <input type="number" id="answerInput" required autocomplete="off" placeholder="Answer..."
-                            class="w-28 sm:w-36 text-center font-playful text-xl sm:text-2xl font-bold py-1.5 px-2.5 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition bg-white shadow-inner text-slate-800 placeholder:text-slate-300 placeholder:text-base">
+                        <input type="text" id="answerInput" required autocomplete="off" placeholder="Answer..."
+                            class="w-32 sm:w-44 text-center font-playful text-lg sm:text-xl font-bold py-1.5 px-2.5 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition bg-white shadow-inner text-slate-800 placeholder:text-slate-300 placeholder:text-sm">
 
                         <button type="submit" id="submitBtn"
                             class="whitespace-nowrap px-4 py-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-playful text-base sm:text-lg font-bold shadow-md hover:shadow-lg transition transform active:scale-95 flex items-center justify-center gap-1.5">
@@ -512,7 +521,7 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500 mb-3">Enter the teacher password to manage student scores and custom equations:</p>
+            <p class="text-xs text-slate-500 mb-3">Enter the teacher password to manage student scores and custom questions:</p>
             <form onsubmit="verifyTeacherPassword(event)" class="space-y-3">
                 <input type="password" id="teacherPasswordInput" required placeholder="Enter password..."
                     class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none text-sm font-bold text-slate-800">
@@ -579,10 +588,10 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500 mb-3">Paste the Assignment Code or equations shared by your teacher below to load your class problems:</p>
+            <p class="text-xs text-slate-500 mb-3">Paste the Assignment Code or questions shared by your teacher below to load your class problems:</p>
             <form onsubmit="applyAssignmentCode(event)" class="space-y-3">
-                <input type="text" id="studentAssignmentCodeInput" required placeholder="e.g. 6+7,14-5,4x3,15/3"
-                    class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-sm font-mono font-bold text-slate-800">
+                <textarea id="studentAssignmentCodeInput" rows="3" required placeholder="Paste assignment code from your teacher..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-xs font-mono font-bold text-slate-800"></textarea>
                 <p id="assignmentCodeError" class="text-xs font-semibold text-rose-600 hidden"></p>
                 <div class="flex justify-end gap-2">
                     <button type="button" onclick="closeAssignmentCodeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
@@ -605,7 +614,7 @@
                     </div>
                     <div>
                         <h2 class="font-playful text-xl sm:text-2xl font-bold leading-tight">Teacher Classroom Portal</h2>
-                        <p class="text-xs text-emerald-100">Manage student scores or encode & share your own series of math questions</p>
+                        <p class="text-xs text-emerald-100">Manage student scores or create any custom math & word problem series</p>
                     </div>
                 </div>
                 <button onclick="closeTeacherModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
@@ -700,7 +709,7 @@
                                 <i class="fa-solid fa-share-nodes text-indigo-600"></i>
                                 <span>Share This Problem Series With Students</span>
                             </h3>
-                            <p class="text-xs text-indigo-800">Send the direct link (if hosted online) or give students the short Assignment Code to paste via <strong>"Enter Code"</strong>.</p>
+                            <p class="text-xs text-indigo-800">Send the direct link (if hosted online) or give students the Assignment Code to paste via <strong>"Enter Code"</strong>.</p>
                         </div>
                         <div class="flex flex-wrap gap-2 shrink-0">
                             <button type="button" onclick="copyShareLink()"
@@ -722,7 +731,7 @@
                                 class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-mono text-slate-600 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase text-indigo-500 mb-0.5">Short Assignment Code</label>
+                            <label class="block text-[10px] font-bold uppercase text-indigo-500 mb-0.5">Assignment Code</label>
                             <input type="text" id="shareableCodeOutput" readonly onclick="this.select()"
                                 class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-mono font-bold text-indigo-800 focus:outline-none">
                         </div>
@@ -750,30 +759,27 @@
                     </div>
                 </div>
 
-                <!-- Single Equation Encoder Form -->
+                <!-- Free-Text / Any Question Encoder Form -->
                 <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Add Question to Series</h4>
-                    <form onsubmit="teacherAddCustomQuestion(event)" class="flex flex-wrap items-center gap-2">
-                        <input type="number" id="customNum1" required placeholder="First #" min="0" max="999"
-                            class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 font-playful text-base font-bold text-center focus:outline-none focus:border-emerald-500">
-                        
-                        <select id="customOp" aria-label="Operator"
-                            class="px-3 py-1.5 rounded-xl border border-slate-300 font-playful text-base font-bold bg-white focus:outline-none focus:border-emerald-500">
-                            <option value="+">+ (Add)</option>
-                            <option value="−">− (Subtract)</option>
-                            <option value="×">× (Multiply)</option>
-                            <option value="÷">÷ (Divide)</option>
-                        </select>
-
-                        <input type="number" id="customNum2" required placeholder="Second #" min="1" max="999"
-                            class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 font-playful text-base font-bold text-center focus:outline-none focus:border-emerald-500">
-
-                        <span class="font-playful text-lg font-bold text-slate-400">= ?</span>
-
-                        <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Add to Series</span>
-                        </button>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Add Any Question & Expected Answer</h4>
+                    <form onsubmit="teacherAddCustomQuestion(event)" class="space-y-2.5">
+                        <div>
+                            <label for="customQuestionPromptInput" class="block text-[11px] font-bold text-slate-600 mb-1">Question Prompt (Word problem, equation, algebra, geometry, etc.)</label>
+                            <textarea id="customQuestionPromptInput" rows="2" required
+                                placeholder="e.g. A 13-meter ladder leans against a vertical wall. The base of the ladder is 5 meters away from the wall. How high up the wall does the top of the ladder reach?"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-emerald-500"></textarea>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                            <div class="flex-1">
+                                <label for="customQuestionAnswerInput" class="block text-[11px] font-bold text-slate-600 mb-1">Expected Answer (Use <code class="bg-slate-200 px-1 rounded">|</code> for multiple accepted forms, e.g. <code class="bg-slate-200 px-1 rounded">12 | 12m | 12 meters</code>)</label>
+                                <input type="text" id="customQuestionAnswerInput" required placeholder="e.g. 12 | 12m | 12 meters"
+                                    class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Add to Series</span>
+                            </button>
+                        </div>
                     </form>
                     <p id="customQErrorMsg" class="text-xs font-semibold text-rose-600 mt-1.5 hidden"></p>
                 </div>
@@ -781,17 +787,16 @@
                 <!-- Bulk Paste Encoder -->
                 <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
                     <div class="flex items-center justify-between mb-1.5">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Or Quick-Encode Multiple Equations (One per line)</h4>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Or Quick-Import Multiple Questions (One per line: Question | Answer)</h4>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="loadPresetPemdasSeries(); renderCustomQuestionsManager(); flashTeacherToast();"
                                 class="text-[11px] font-bold text-purple-700 hover:underline">
                                 Load 12 PEMDAS Set
                             </button>
-                            <span class="text-[11px] text-slate-400">• Supports multi-step +, -, *, x, /</span>
                         </div>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <textarea id="bulkQuestionsInput" rows="2" placeholder="Example:&#10;15 + 4 * 3 - 10 / 2&#10;24 / 6 + 8 * 2 - 5"
+                        <textarea id="bulkQuestionsInput" rows="3" placeholder="Examples (one per line):&#10;A 13-meter ladder leans against a wall 5m away. How high does it reach? | 12 | 12m&#10;Solve for x: 2x + 6 = 14 | 4 | x = 4&#10;15 + 4 * 3 - 10 / 2"
                             class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-emerald-500"></textarea>
                         <button type="button" onclick="teacherBulkAddQuestions()"
                             class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0">
@@ -1057,12 +1062,15 @@ det([[1,2],[3,4]])"
         };
 
         let currentProblem = {
+            isCustomFreeText: false,
+            promptText: '',
             num1: 3,
             operator: '+',
             num2: 4,
             tokens: [3, '+', 4],
             displayText: '3 + 4',
             answer: 7,
+            acceptedAnswers: ['7'],
             answered: false
         };
 
@@ -1121,12 +1129,40 @@ det([[1,2],[3,4]])"
             if (ans === null || !Number.isFinite(ans)) return null;
             return {
                 id: customId || ('cq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                isCustomFreeText: false,
+                promptText: tokens.join(' '),
                 num1: tokens[0],
                 operator: tokens[1] || '+',
                 num2: tokens[2] || 0,
                 tokens: tokens,
                 displayText: tokens.join(' '),
-                answer: ans
+                answer: ans,
+                acceptedAnswers: [String(ans)]
+            };
+        }
+
+        function createFreeTextQuestion(promptText, rawAnswerText, customId = null) {
+            const cleanPrompt = String(promptText || '').trim();
+            const cleanRawAns = String(rawAnswerText || '').trim();
+            if (!cleanPrompt || !cleanRawAns) return null;
+
+            const variants = cleanRawAns
+                .split('|')
+                .map(v => v.trim())
+                .filter(Boolean);
+
+            const primaryAnswer = variants[0] || cleanRawAns;
+            return {
+                id: customId || ('cq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                isCustomFreeText: true,
+                promptText: cleanPrompt,
+                num1: 0,
+                operator: '+',
+                num2: 0,
+                tokens: [],
+                displayText: cleanPrompt,
+                answer: primaryAnswer,
+                acceptedAnswers: variants.length > 0 ? variants : [cleanRawAns]
             };
         }
 
@@ -1164,21 +1200,47 @@ det([[1,2],[3,4]])"
             const parsedList = [];
 
             lines.forEach(line => {
+                if (line.includes('|')) {
+                    const pipeIdx = line.indexOf('|');
+                    const qPart = line.slice(0, pipeIdx).trim();
+                    const aPart = line.slice(pipeIdx + 1).trim();
+                    const freeQ = createFreeTextQuestion(qPart, aPart);
+                    if (freeQ) {
+                        parsedList.push(freeQ);
+                        return;
+                    }
+                }
+
                 const segments = line.split(',').map(s => s.trim()).filter(Boolean);
+                let matchedAnyMath = false;
                 segments.forEach(seg => {
                     const tokens = parseSingleExpressionToTokens(seg);
                     if (!tokens) return;
                     const prob = buildProblemFromTokens(tokens);
-                    if (prob) parsedList.push(prob);
+                    if (prob) {
+                        parsedList.push(prob);
+                        matchedAnyMath = true;
+                    }
                 });
+
+                if (!matchedAnyMath && line.length > 0) {
+                    const qOnly = createFreeTextQuestion(line, '?');
+                    if (qOnly) parsedList.push(qOnly);
+                }
             });
 
-            return parsedList;
+            return parsedList.filter(Boolean);
         }
 
         function serializeCustomQuestionsCode() {
             if (!appState.customQuestions || appState.customQuestions.length === 0) return '';
             return appState.customQuestions.map(q => {
+                if (q.isCustomFreeText) {
+                    const ansStr = Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length > 0
+                        ? q.acceptedAnswers.join(' | ')
+                        : String(q.answer);
+                    return `${q.promptText} | ${ansStr}`;
+                }
                 const toks = Array.isArray(q.tokens) && q.tokens.length >= 3
                     ? q.tokens
                     : [q.num1, q.operator, q.num2];
@@ -1217,6 +1279,9 @@ det([[1,2],[3,4]])"
                         appState.activeStudentId = parsed.activeStudentId || parsed.students[0].id;
                         if (Array.isArray(parsed.customQuestions)) {
                             appState.customQuestions = parsed.customQuestions.map(q => {
+                                if (q && q.isCustomFreeText) {
+                                    return createFreeTextQuestion(q.promptText || q.displayText, (q.acceptedAnswers || [q.answer]).join(' | '), q.id) || q;
+                                }
                                 const toks = Array.isArray(q.tokens) && q.tokens.length >= 3
                                     ? q.tokens
                                     : [q.num1, q.operator, q.num2];
@@ -1460,19 +1525,35 @@ det([[1,2],[3,4]])"
         }
 
         function generateNewProblem() {
-            let n1, n2, ans, opSymbol, tokens;
+            let n1, n2, ans, opSymbol, tokens, isCustomFreeText = false, promptText = '', acceptedAnswers = [];
 
             if (appState.useCustomQuestions && appState.customQuestions.length > 0) {
                 const idx = appState.customIndex % appState.customQuestions.length;
                 const q = appState.customQuestions[idx];
-                tokens = Array.isArray(q.tokens) && q.tokens.length >= 3
-                    ? [...q.tokens]
-                    : [q.num1, q.operator, q.num2];
-                n1 = tokens[0];
-                opSymbol = tokens[1];
-                n2 = tokens[2];
-                ans = q.answer;
                 appState.customIndex = (idx + 1) % appState.customQuestions.length;
+
+                if (q.isCustomFreeText) {
+                    isCustomFreeText = true;
+                    promptText = q.promptText || q.displayText || '';
+                    ans = q.answer;
+                    acceptedAnswers = Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length > 0
+                        ? q.acceptedAnswers
+                        : [String(q.answer)];
+                    tokens = [];
+                    n1 = 0;
+                    opSymbol = '+';
+                    n2 = 0;
+                } else {
+                    tokens = Array.isArray(q.tokens) && q.tokens.length >= 3
+                        ? [...q.tokens]
+                        : [q.num1, q.operator, q.num2];
+                    n1 = tokens[0];
+                    opSymbol = tokens[1];
+                    n2 = tokens[2];
+                    ans = q.answer;
+                    promptText = tokens.join(' ');
+                    acceptedAnswers = [String(ans)];
+                }
             } else {
                 const topic = appState.selectedOp || 'add';
                 const difficulty = document.getElementById('difficultySelect').value;
@@ -1506,15 +1587,20 @@ det([[1,2],[3,4]])"
                     n1 = n2 * ans;
                 }
                 tokens = [n1, opSymbol, n2];
+                promptText = tokens.join(' ');
+                acceptedAnswers = [String(ans)];
             }
 
             currentProblem = {
+                isCustomFreeText: isCustomFreeText,
+                promptText: promptText,
                 num1: n1,
                 operator: opSymbol,
                 num2: n2,
                 tokens: tokens,
-                displayText: tokens.join(' '),
+                displayText: promptText,
                 answer: ans,
+                acceptedAnswers: acceptedAnswers,
                 answered: false
             };
 
@@ -1524,6 +1610,7 @@ det([[1,2],[3,4]])"
             const input = document.getElementById('answerInput');
             input.value = '';
             input.disabled = false;
+            input.placeholder = isCustomFreeText ? 'Type answer...' : 'Answer...';
             document.getElementById('submitBtn').classList.remove('hidden');
             document.getElementById('nextBtn').classList.add('hidden');
             document.getElementById('feedbackBox').classList.add('hidden');
@@ -1546,6 +1633,46 @@ det([[1,2],[3,4]])"
         function renderAndWalkEquation() {
             const container = document.getElementById('walkersContainer');
             const stagePrompt = document.getElementById('stagePromptText');
+            const customBanner = document.getElementById('customQuestionBanner');
+            const customPromptEl = document.getElementById('customQuestionPromptText');
+
+            if (currentProblem.isCustomFreeText) {
+                customBanner.classList.remove('hidden');
+                customPromptEl.textContent = currentProblem.promptText;
+                stagePrompt.innerHTML = `<i class="fa-solid fa-pen-to-square mr-1.5"></i> Read the teacher's challenge question below and enter your answer!`;
+
+                const mysteryItems = [
+                    { symbol: '?', mystery: true }
+                ];
+                const dirs = pickRandomEntryDirections(mysteryItems.length);
+                container.innerHTML = mysteryItems.map((item, idx) =>
+                    createWalkingCharacterHTML(item.symbol, idx, item.mystery, true, dirs[idx])
+                ).join('');
+
+                mysteryItems.forEach((_, idx) => {
+                    const el = document.getElementById(`walker-${idx}`);
+                    const svgEl = document.getElementById(`walker-svg-${idx}`);
+                    const symbolGroup = document.getElementById(`walker-symbol-group-${idx}`);
+                    if (!el) return;
+
+                    setTimeout(() => {
+                        el.classList.remove('opacity-0');
+                        el.classList.add('is-walking');
+                        el.style.transform = 'translate(0px, 0px)';
+                        playFootstepSound(idx);
+                    }, 60);
+
+                    setTimeout(() => {
+                        el.classList.remove('is-walking');
+                        el.classList.add('is-idle');
+                        if (svgEl) svgEl.style.transform = 'scaleX(1)';
+                        if (symbolGroup) symbolGroup.removeAttribute('transform');
+                    }, 980);
+                });
+                return;
+            }
+
+            customBanner.classList.add('hidden');
             stagePrompt.innerHTML = `<i class="fa-solid fa-person-walking mr-1.5"></i> Here come the numbers from all sides of the screen!`;
 
             const exprTokens = Array.isArray(currentProblem.tokens) && currentProblem.tokens.length >= 3
@@ -1600,7 +1727,7 @@ det([[1,2],[3,4]])"
         function appendDigit(digit) {
             const input = document.getElementById('answerInput');
             if (input.disabled) return;
-            if (input.value.length < 4) {
+            if (input.value.length < 18) {
                 input.value += String(digit);
             }
         }
@@ -1615,6 +1742,7 @@ det([[1,2],[3,4]])"
         const EXPLAIN_TRANSLATIONS = {
             en: {
                 helperTitle: 'Visual Math Helper',
+                customHint: (ans) => `Look carefully at the question and solve step by step. Expected answer: ${ans}`,
                 add: (a, b) => `Start with ${a} items, then walk ${b} more items over to join them. Count all of them together!`,
                 sub: (a, b) => `Start with ${a} items, then take away ${b} of them (shown faded out). Count how many remain!`,
                 mul: (a, b) => `Make ${a} equal groups with ${b} items inside each group. Count the total across all groups!`,
@@ -1631,6 +1759,7 @@ det([[1,2],[3,4]])"
             },
             ja: {
                 helperTitle: 'ビジュアル算数ガイド',
+                customHint: (ans) => `問題文をよく読んで順番に解いてみましょう。解答例: ${ans}`,
                 add: (a, b) => `最初に ${a} 個あり、そこに ${b} 個が歩いて加わります。全部でいくつになるか数えよう！`,
                 sub: (a, b) => `最初に ${a} 個あり、そのうち ${b} 個を引きます（うすい色）。残りはいくつかな？`,
                 mul: (a, b) => `${b} 個ずつのグループを ${a} つ作ります。全部合わせていくつになるか数えよう！`,
@@ -1647,6 +1776,7 @@ det([[1,2],[3,4]])"
             },
             tl: {
                 helperTitle: 'Gabay sa Pagbilang (Visual Helper)',
+                customHint: (ans) => `Basahin nang mabuti ang tanong at lutasin nang sunod-sunod. Sagot: ${ans}`,
                 add: (a, b) => `Magsimula sa ${a} bagay, tapos magdagdag ng ${b} pa. Bilangin lahat nang magkasama!`,
                 sub: (a, b) => `Magsimula sa ${a} bagay, tapos bawasan ng ${b} (nakakupas). Bilangin kung ilan ang natira!`,
                 mul: (a, b) => `Gumawa ng ${a} pare-parehong grupo na may ${b} bagay bawat isa. Bilangin lahat!`,
@@ -1663,6 +1793,7 @@ det([[1,2],[3,4]])"
             },
             ko: {
                 helperTitle: '시각적 수학 도우미',
+                customHint: (ans) => `문제를 차근차근 풀어보세요. 정답: ${ans}`,
                 add: (a, b) => `먼저 ${a}개가 있고, ${b}개가 더 걸어와 합쳐집니다. 모두 몇 개인지 세어보세요!`,
                 sub: (a, b) => `먼저 ${a}개가 있고, 그중 ${b}개를 뺍니다(흐린 색). 몇 개가 남았는지 세어보세요!`,
                 mul: (a, b) => `한 묶음에 ${b}개씩 ${a}개의 똑같은 묶음을 만듭니다. 전체 개수를 세어보세요!`,
@@ -1679,6 +1810,7 @@ det([[1,2],[3,4]])"
             },
             es: {
                 helperTitle: 'Ayudante Visual de Matemáticas',
+                customHint: (ans) => `Lee el problema con atención y resuélvelo paso a paso. Respuesta: ${ans}`,
                 add: (a, b) => `Empieza con ${a} elementos y suma ${b} más que vienen caminando. ¡Cuéntalos todos juntos!`,
                 sub: (a, b) => `Empieza con ${a} elementos y quita ${b} de ellos (los grises). ¡Cuenta cuántos quedan!`,
                 mul: (a, b) => `Forma ${a} grupos iguales con ${b} elementos en cada grupo. ¡Cuenta el total!`,
@@ -1695,6 +1827,7 @@ det([[1,2],[3,4]])"
             },
             fr: {
                 helperTitle: 'Aide Visuelle de Maths',
+                customHint: (ans) => `Lis bien la question et résous étape par étape. Réponse : ${ans}`,
                 add: (a, b) => `Commence avec ${a} objets, puis ajoute ${b} objets qui arrivent. Compte-les tous ensemble !`,
                 sub: (a, b) => `Commence avec ${a} objets, puis enlève ${b} d'entre eux (en gris). Compte combien il en reste !`,
                 mul: (a, b) => `Fais ${a} groupes égaux avec ${b} objets dans chaque groupe. Compte le total !`,
@@ -1711,6 +1844,7 @@ det([[1,2],[3,4]])"
             },
             de: {
                 helperTitle: 'Visueller Mathe-Helfer',
+                customHint: (ans) => `Lies die Aufgabe genau und löse sie Schritt für Schritt. Lösung: ${ans}`,
                 add: (a, b) => `Starte mit ${a} Punkten und hole ${b} weitere dazu. Zähle alle zusammen!`,
                 sub: (a, b) => `Starte mit ${a} Punkten und nimm ${b} weg (grau). Zähle, wie viele übrig bleiben!`,
                 mul: (a, b) => `Bilde ${a} gleiche Gruppen mit jeweils ${b} Punkten. Zähle alle zusammen!`,
@@ -1727,6 +1861,7 @@ det([[1,2],[3,4]])"
             },
             zh: {
                 helperTitle: '可视化数学小助手',
+                customHint: (ans) => `请仔细阅读题目并逐步解答。参考答案：${ans}`,
                 add: (a, b) => `先有 ${a} 个圆点，再走来 ${b} 个圆点合在一起。数一数一共有多少个！`,
                 sub: (a, b) => `先有 ${a} 个圆点，拿走其中 ${b} 个（灰色）。数一数还剩下多少个！`,
                 mul: (a, b) => `分成 ${a} 组，每组有 ${b} 个圆点。算一算一共有多少个！`,
@@ -1743,6 +1878,7 @@ det([[1,2],[3,4]])"
             },
             hi: {
                 helperTitle: 'विज़ुअल गणित सहायक',
+                customHint: (ans) => `प्रश्न ध्यान से पढ़ें और चरणबद्ध हल करें। उत्तर: ${ans}`,
                 add: (a, b) => `${a} बिंदुओं से शुरू करें, फिर ${b} और बिंदु जोड़ें। सबको एक साथ गिनें!`,
                 sub: (a, b) => `${a} बिंदुओं से शुरू करें, फिर उनमें से ${b} हटा दें (धूसर रंग)। गिनें कि कितने बचे!`,
                 mul: (a, b) => `${a} बराबर समूह बनाएं, प्रत्येक समूह में ${b} बिंदु रखें। कुल गिनें!`,
@@ -1759,6 +1895,7 @@ det([[1,2],[3,4]])"
             },
             ar: {
                 helperTitle: 'مساعد الرياضيات المرئي',
+                customHint: (ans) => `اقرأ السؤال بعناية وحلّه خطوة بخطوة. الإجابة: ${ans}`,
                 add: (a, b) => `ابدأ بـ ${a} عناصر، ثم أضف ${b} عناصر أخرى. عدّها جميعاً معاً!`,
                 sub: (a, b) => `ابدأ بـ ${a} عناصر، ثم اطرح منها ${b} (باللون الرمادي). كم تبقى؟`,
                 mul: (a, b) => `كوّن ${a} مجموعات متساوية في كل منها ${b} عناصر. عدّ المجموع الكلي!`,
@@ -1794,6 +1931,31 @@ det([[1,2],[3,4]])"
             }
         }
 
+        function normalizeAnswerForComparison(str) {
+            return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function isStudentAnswerCorrect(rawInputVal) {
+            const candidate = normalizeAnswerForComparison(rawInputVal);
+            if (!candidate) return false;
+
+            const acceptedList = Array.isArray(currentProblem.acceptedAnswers) && currentProblem.acceptedAnswers.length > 0
+                ? currentProblem.acceptedAnswers
+                : [String(currentProblem.answer)];
+
+            for (const acc of acceptedList) {
+                const normAcc = normalizeAnswerForComparison(acc);
+                if (candidate === normAcc) return true;
+
+                const numCand = Number(candidate);
+                const numAcc = Number(normAcc);
+                if (!isNaN(numCand) && !isNaN(numAcc) && Number.isFinite(numCand) && Number.isFinite(numAcc)) {
+                    if (Math.abs(numCand - numAcc) < 1e-9) return true;
+                }
+            }
+            return false;
+        }
+
         function checkAnswer(e) {
             if (e) e.preventDefault();
             if (currentProblem.answered) {
@@ -1802,8 +1964,8 @@ det([[1,2],[3,4]])"
             }
 
             const input = document.getElementById('answerInput');
-            const userVal = parseInt(input.value, 10);
-            if (isNaN(userVal)) return;
+            const rawVal = input.value.trim();
+            if (!rawVal) return;
 
             const student = getActiveStudent();
             student.attempts += 1;
@@ -1816,9 +1978,11 @@ det([[1,2],[3,4]])"
 
             feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200', 'bg-amber-50', 'border-amber-200');
 
-            const mysteryIndex = (Array.isArray(currentProblem.tokens) ? currentProblem.tokens.length : 3) + 1;
+            const mysteryIndex = currentProblem.isCustomFreeText
+                ? 0
+                : (Array.isArray(currentProblem.tokens) ? currentProblem.tokens.length : 3) + 1;
 
-            if (userVal === currentProblem.answer) {
+            if (isStudentAnswerCorrect(rawVal)) {
                 currentProblem.answered = true;
                 lastFeedbackState = 'correct';
                 appState.questionCount += 1;
@@ -1838,15 +2002,16 @@ det([[1,2],[3,4]])"
                 }
 
                 const answerStr = String(currentProblem.answer);
-                const mysteryFontSize = answerStr.length >= 2 ? '54' : '74';
+                const walkerLabel = answerStr.length <= 4 ? answerStr : '✓';
+                const mysteryFontSize = walkerLabel.length >= 2 ? '54' : '74';
                 const mysteryText = document.getElementById(`walker-text-${mysteryIndex}`);
                 const mysteryHalo = document.getElementById(`walker-halo-${mysteryIndex}`);
                 if (mysteryText) {
-                    mysteryText.textContent = answerStr;
+                    mysteryText.textContent = walkerLabel;
                     mysteryText.setAttribute('font-size', mysteryFontSize);
                 }
                 if (mysteryHalo) {
-                    mysteryHalo.textContent = answerStr;
+                    mysteryHalo.textContent = walkerLabel;
                     mysteryHalo.setAttribute('font-size', mysteryFontSize);
                 }
                 for (let i = 0; i <= mysteryIndex; i++) {
@@ -1859,7 +2024,9 @@ det([[1,2],[3,4]])"
 
                 feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200');
                 feedbackIcon.textContent = '🎉';
-                feedbackTitle.textContent = `${getRandomPraise()} (+10 pts) • ${currentProblem.displayText} = ${currentProblem.answer}`;
+                feedbackTitle.textContent = currentProblem.isCustomFreeText
+                    ? `${getRandomPraise()} (+10 pts) • Answer: ${currentProblem.answer}`
+                    : `${getRandomPraise()} (+10 pts) • ${currentProblem.displayText} = ${currentProblem.answer}`;
                 feedbackTitle.className = 'font-playful text-xs sm:text-sm font-bold text-emerald-800';
                 feedbackMessage.textContent = getStepByStepExplanationText();
 
@@ -1873,7 +2040,7 @@ det([[1,2],[3,4]])"
                 nextBtn.focus();
             } else {
                 lastFeedbackState = 'wrong';
-                lastWrongVal = userVal;
+                lastWrongVal = rawVal;
                 student.streak = 0;
                 saveState();
                 updateHeaderUI();
@@ -1890,7 +2057,7 @@ det([[1,2],[3,4]])"
 
                 feedbackBox.classList.add('bg-rose-50', 'border-rose-200');
                 feedbackIcon.textContent = '🤔';
-                feedbackTitle.textContent = `Not quite ${userVal}! Try again using the visual guide:`;
+                feedbackTitle.textContent = `Not quite "${rawVal}"! Try again using the visual guide:`;
                 feedbackTitle.className = 'font-playful text-xs sm:text-sm font-bold text-rose-800';
                 feedbackMessage.textContent = getStepByStepExplanationText();
 
@@ -1963,6 +2130,10 @@ det([[1,2],[3,4]])"
 
         function getStepByStepExplanationText() {
             const pack = getLangPack();
+            if (currentProblem.isCustomFreeText) {
+                return pack.customHint(currentProblem.answer);
+            }
+
             const tokens = Array.isArray(currentProblem.tokens) ? currentProblem.tokens : [currentProblem.num1, currentProblem.operator, currentProblem.num2];
 
             if (tokens.length > 3) {
@@ -1985,6 +2156,12 @@ det([[1,2],[3,4]])"
         function buildVisualExplainer() {
             const area = document.getElementById('visualBlocksArea');
             const pack = getLangPack();
+
+            if (currentProblem.isCustomFreeText) {
+                area.innerHTML = `<span class="text-[11px] font-semibold text-indigo-800">${escapeHTML(currentProblem.promptText)} → <strong>${escapeHTML(String(currentProblem.answer))}</strong></span>`;
+                return;
+            }
+
             const tokens = Array.isArray(currentProblem.tokens) ? currentProblem.tokens : [currentProblem.num1, currentProblem.operator, currentProblem.num2];
 
             if (tokens.length > 3) {
@@ -2176,7 +2353,7 @@ det([[1,2],[3,4]])"
             const errEl = document.getElementById('assignmentCodeError');
 
             if (imported.length === 0) {
-                errEl.textContent = 'Invalid Assignment Code. Ask your teacher for a valid code (e.g., 6+7,14-5,4x3).';
+                errEl.textContent = 'Invalid Assignment Code. Ask your teacher for a valid code.';
                 errEl.classList.remove('hidden');
                 return;
             }
@@ -2272,23 +2449,6 @@ det([[1,2],[3,4]])"
             updateHeaderUI();
         }
 
-        function computeQuestionObject(n1, op, n2) {
-            let ans = 0;
-            if (op === '+') ans = n1 + n2;
-            else if (op === '−') ans = n1 - n2;
-            else if (op === '×') ans = n1 * n2;
-            else if (op === '÷') ans = Math.floor(n1 / n2);
-            return {
-                id: 'cq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                num1: n1,
-                operator: op,
-                num2: n2,
-                tokens: [n1, op, n2],
-                displayText: `${n1} ${op} ${n2}`,
-                answer: ans
-            };
-        }
-
         function setQuestionSourceMode(useCustom) {
             const errEl = document.getElementById('customQErrorMsg');
             if (useCustom && appState.customQuestions.length === 0) {
@@ -2307,29 +2467,32 @@ det([[1,2],[3,4]])"
 
         function teacherAddCustomQuestion(e) {
             e.preventDefault();
-            const n1 = parseInt(document.getElementById('customNum1').value, 10);
-            const op = document.getElementById('customOp').value;
-            const n2 = parseInt(document.getElementById('customNum2').value, 10);
+            const promptInput = document.getElementById('customQuestionPromptInput');
+            const ansInput = document.getElementById('customQuestionAnswerInput');
+            const promptText = promptInput.value.trim();
+            const answerText = ansInput.value.trim();
             const errEl = document.getElementById('customQErrorMsg');
 
-            if (isNaN(n1) || isNaN(n2)) return;
-
-            if (op === '−' && n1 < n2) {
-                errEl.textContent = 'For subtraction, the first number should be greater than or equal to the second number.';
-                errEl.classList.remove('hidden');
-                return;
-            }
-            if (op === '÷' && (n2 === 0 || n1 % n2 !== 0)) {
-                errEl.textContent = 'For division, please enter numbers that divide evenly with no remainder (e.g., 12 ÷ 3).';
+            if (!promptText || !answerText) {
+                errEl.textContent = 'Please enter both a question prompt and an expected answer.';
                 errEl.classList.remove('hidden');
                 return;
             }
 
             errEl.classList.add('hidden');
-            appState.customQuestions.push(computeQuestionObject(n1, op, n2));
+
+            const tokens = parseSingleExpressionToTokens(promptText);
+            const computed = tokens ? buildProblemFromTokens(tokens) : null;
+            if (computed && String(computed.answer) === answerText) {
+                appState.customQuestions.push(computed);
+            } else {
+                const freeQ = createFreeTextQuestion(promptText, answerText);
+                if (freeQ) appState.customQuestions.push(freeQ);
+            }
+
             appState.useCustomQuestions = true;
-            document.getElementById('customNum1').value = '';
-            document.getElementById('customNum2').value = '';
+            promptInput.value = '';
+            ansInput.value = '';
             saveState();
             renderCustomQuestionsManager();
             flashTeacherToast();
@@ -2341,7 +2504,7 @@ det([[1,2],[3,4]])"
             const imported = parseAssignmentString(raw);
 
             if (imported.length === 0) {
-                errEl.textContent = 'No valid whole-number equations found. Try lines like: 8 + 5, 14 - 6, 4 * 3, or 18 / 3.';
+                errEl.textContent = 'Please enter at least one question line (e.g. "Question | Answer" or "8 + 5").';
                 errEl.classList.remove('hidden');
                 return;
             }
@@ -2421,20 +2584,23 @@ det([[1,2],[3,4]])"
             if (!list) return;
 
             if (appState.customQuestions.length === 0) {
-                list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No custom questions encoded yet. Add equations above to create your custom series!</div>`;
+                list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No custom questions encoded yet. Add questions above to create your custom series!</div>`;
                 return;
             }
 
             list.innerHTML = appState.customQuestions.map((q, idx) => {
-                const exprLabel = q.displayText || `${q.num1} ${q.operator} ${q.num2}`;
+                const exprLabel = q.promptText || q.displayText || `${q.num1} ${q.operator} ${q.num2}`;
                 return `
-                <div class="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
-                    <div class="flex items-center gap-3">
-                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
-                        <span class="font-playful text-base font-bold text-slate-800">${escapeHTML(exprLabel)} = <span class="text-emerald-600">${q.answer}</span></span>
+                <div class="px-4 py-2 flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span class="w-6 h-6 mt-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <div class="text-xs sm:text-sm font-bold text-slate-800 break-words">
+                            <span>${escapeHTML(exprLabel)}</span>
+                            <span class="ml-2 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-xs">Ans: ${escapeHTML(String(q.answer))}</span>
+                        </div>
                     </div>
                     <button type="button" onclick="teacherDeleteCustomQuestion('${q.id}')" title="Remove Question"
-                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition shrink-0">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
