@@ -832,12 +832,58 @@
         </div>
     </div>
 
-    <!-- Advanced mathematics engines: numerical/matrix work and symbolic algebra/calculus -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/nerdamer.core.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/Algebra.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/Calculus.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/Solve.min.js"></script>
+    <!-- Advanced mathematics engines: load in order, with a second CDN as fallback. -->
+    <script>
+        window.mathLibrariesReady = (async function () {
+            function loadOne(url) {
+                return new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = url;
+                    script.async = false;
+                    script.onload = () => resolve(url);
+                    script.onerror = () => {
+                        script.remove();
+                        reject(new Error('Could not load ' + url));
+                    };
+                    document.head.appendChild(script);
+                });
+            }
+
+            async function loadWithFallback(primary, fallback) {
+                try {
+                    return await loadOne(primary);
+                } catch (firstError) {
+                    return await loadOne(fallback);
+                }
+            }
+
+            await loadWithFallback(
+                'https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js',
+                'https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.js'
+            );
+            await loadWithFallback(
+                'https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/nerdamer.core.min.js',
+                'https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.js'
+            );
+            await loadWithFallback(
+                'https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/Algebra.min.js',
+                'https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.js'
+            );
+            await loadWithFallback(
+                'https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/Calculus.min.js',
+                'https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.js'
+            );
+            await loadWithFallback(
+                'https://cdnjs.cloudflare.com/ajax/libs/nerdamer/1.1.13/Solve.min.js',
+                'https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.js'
+            );
+
+            if (typeof window.math === 'undefined' || typeof window.nerdamer === 'undefined') {
+                throw new Error('The mathematics engines loaded without exposing the required functions.');
+            }
+            return true;
+        })();
+    </script>
 
     <!-- ===================================================================== -->
     <!-- UNIVERSAL MATHEMATICS SOLVER                                          -->
@@ -847,37 +893,40 @@
             <div class="bg-gradient-to-r from-cyan-700 via-blue-700 to-indigo-700 text-white px-5 py-4 flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-playful text-xl sm:text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-square-root-variable"></i> Universal Mathematics Solver</h2>
-                    <p class="text-cyan-100 text-xs mt-1">From foundational arithmetic to advanced university mathematics</p>
+                    <p class="text-cyan-100 text-xs mt-1">From foundational arithmetic & geometry to advanced university mathematics</p>
                 </div>
                 <button onclick="closeUniversalSolver()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25" aria-label="Close solver"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
                 <div class="flex flex-wrap gap-2 text-[11px] font-bold">
                     <span class="px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800">Arithmetic</span>
-                    <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800">Algebra</span>
-                    <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-800">Calculus</span>
+                    <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-800">Pythagorean & Geometry</span>
+                    <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800">Algebra & Systems</span>
+                    <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-800">Calculus & Limits</span>
                     <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">Matrices & Linear Algebra</span>
                     <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Statistics</span>
                     <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-800">Trigonometry</span>
-                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Numerical Mathematics</span>
                 </div>
                 <div>
                     <label for="universalMathInput" class="block text-sm font-bold text-slate-700 mb-2">Enter a mathematical problem</label>
                     <textarea id="universalMathInput" rows="4" spellcheck="false" placeholder="Examples:
+Pythagorean theorem: a = 3, b = 4
+Find the missing leg of a right triangle with c = 13 and a = 5
 Solve x^2 - 5x + 6 = 0
+Solve 2x + y = 10, x - y = 2
 Differentiate x^3 sin(x) with respect to x
-Integrate 2x cos(x^2) with respect to x
-Find the determinant of [[1,2],[3,4]]
-sqrt(144) + 3^4
-mean([12, 15, 18, 20])"
+Integrate x^2 from 0 to 3
+det([[1,2],[3,4]])"
                         class="w-full rounded-2xl border-2 border-cyan-200 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100 outline-none p-4 font-mono text-sm text-slate-800"></textarea>
                     <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
-                        <p class="text-[11px] text-slate-500">Use standard notation: ^ for powers, * for multiplication, / for division, and parentheses for grouping.</p>
+                        <p class="text-[11px] text-slate-500">Supports equations, Pythagorean theorem, geometry, systems of equations, calculus, matrices, trigonometry & statistics.</p>
                         <button onclick="clearUniversalMath()" class="text-xs font-bold text-slate-500 hover:text-rose-600"><i class="fa-solid fa-eraser mr-1"></i>Clear</button>
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="solveUniversalMath()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-700 to-indigo-700 hover:from-cyan-800 hover:to-indigo-800 text-white font-bold shadow-md"><i class="fa-solid fa-calculator mr-2"></i>Solve Problem</button>
+                    <button onclick="loadMathExample('pythagorean')" class="px-3 py-2 rounded-xl bg-teal-50 text-teal-800 hover:bg-teal-100 text-xs font-bold">Pythagorean example</button>
+                    <button onclick="loadMathExample('systems')" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-800 hover:bg-sky-100 text-xs font-bold">Systems example</button>
                     <button onclick="loadMathExample('calculus')" class="px-3 py-2 rounded-xl bg-violet-50 text-violet-800 hover:bg-violet-100 text-xs font-bold">Calculus example</button>
                     <button onclick="loadMathExample('algebra')" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 hover:bg-indigo-100 text-xs font-bold">Algebra example</button>
                     <button onclick="loadMathExample('matrix')" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-bold">Matrix example</button>
@@ -894,7 +943,7 @@ mean([12, 15, 18, 20])"
                     </div>
                 </section>
                 <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
-                    <strong>Important:</strong> This built-in solver performs calculations, symbolic algebra, equation solving, differentiation and integration where supported by its mathematics engines. It is not an all-knowing proof assistant: advanced proofs, abstract theory, lengthy word problems, and some specialized university topics require a connected AI/computer-algebra service. Always verify high-stakes or research-level results.
+                    <strong>Note:</strong> Built-in engines solve symbolic algebra, equations, systems, Pythagorean & geometry formulas, calculus (derivatives, integrals, limits), matrices, trigonometry, and numerical statistics directly in your browser.
                 </div>
             </div>
         </div>
@@ -1027,7 +1076,6 @@ mean([12, 15, 18, 20])"
             return '+';
         }
 
-        // Safely evaluates an alternating sequence of numbers and math operators respecting order of operations (×, ÷ before +, −)
         function evaluateExpressionTokens(tokens) {
             if (!Array.isArray(tokens) || tokens.length === 0 || tokens.length % 2 === 0) return null;
 
@@ -1040,7 +1088,6 @@ mean([12, 15, 18, 20])"
                 }
             }
 
-            // Pass 1: Multiplication and Division left-to-right
             const pass1 = [working[0]];
             for (let i = 1; i < working.length; i += 2) {
                 const op = working[i];
@@ -1058,7 +1105,6 @@ mean([12, 15, 18, 20])"
                 }
             }
 
-            // Pass 2: Addition and Subtraction left-to-right
             let total = pass1[0];
             for (let i = 1; i < pass1.length; i += 2) {
                 const op = pass1[i];
@@ -1118,7 +1164,6 @@ mean([12, 15, 18, 20])"
             const parsedList = [];
 
             lines.forEach(line => {
-                // Split comma-separated items only when they look like individual equations rather than full expressions
                 const segments = line.split(',').map(s => s.trim()).filter(Boolean);
                 segments.forEach(seg => {
                     const tokens = parseSingleExpressionToTokens(seg);
@@ -1204,7 +1249,6 @@ mean([12, 15, 18, 20])"
                     .filter(Boolean);
             }
 
-            // Check URL for Teacher Shared Assignment (?q=...)
             try {
                 const urlParams = new URLSearchParams(window.location.search);
                 const sharedQ = urlParams.get('q');
@@ -1278,7 +1322,7 @@ mean([12, 15, 18, 20])"
             }
         }
 
-        // --- 3. STICKMAN NUMBER & OPERATOR SVG GENERATOR ---
+        // --- 3. STICKMAN NUMBER & OPERATOR SVG GENERATOR (MULTI-DIRECTIONAL WALKING) ---
         const CHARACTER_THEMES = [
             { fill: '#4f46e5', outline: '#312e81', limb: '#1e1b4b', shoe: '#f59e0b' },
             { fill: '#db2777', outline: '#831843', limb: '#1e293b', shoe: '#38bdf8' },
@@ -1288,11 +1332,38 @@ mean([12, 15, 18, 20])"
             { fill: '#0284c7', outline: '#0c4a6e', limb: '#1e293b', shoe: '#eab308' }
         ];
 
-        function createWalkingCharacterHTML(symbol, index, isMystery = false, compactMode = false) {
+        const ENTRY_DIRECTIONS = [
+            { name: 'left',        x: -540, y: 0,    facingRight: true  },
+            { name: 'right',       x: 540,  y: 0,    facingRight: false },
+            { name: 'top',         x: 0,    y: -260, facingRight: false },
+            { name: 'bottom',      x: 0,    y: 260,  facingRight: true  },
+            { name: 'top-left',    x: -440, y: -220, facingRight: true  },
+            { name: 'top-right',   x: 440,  y: -220, facingRight: false },
+            { name: 'bottom-left', x: -420, y: 200,  facingRight: true  },
+            { name: 'bottom-right',x: 420,  y: 200,  facingRight: false }
+        ];
+
+        function pickRandomEntryDirections(count) {
+            const chosen = [];
+            let prevName = '';
+            for (let i = 0; i < count; i++) {
+                const pool = ENTRY_DIRECTIONS.filter(d => d.name !== prevName);
+                const pick = pool[Math.floor(Math.random() * pool.length)];
+                chosen.push(pick);
+                prevName = pick.name;
+            }
+            if (chosen.length > 1 && chosen.every(d => d.name === chosen[0].name)) {
+                chosen[chosen.length - 1] = ENTRY_DIRECTIONS[(ENTRY_DIRECTIONS.indexOf(chosen[0]) + 1) % ENTRY_DIRECTIONS.length];
+            }
+            return chosen;
+        }
+
+        function createWalkingCharacterHTML(symbol, index, isMystery = false, compactMode = false, entryDir = null) {
             const theme = isMystery
                 ? { fill: '#f59e0b', outline: '#78350f', limb: '#1e293b', shoe: '#ef4444' }
                 : CHARACTER_THEMES[index % CHARACTER_THEMES.length];
 
+            const dir = entryDir || ENTRY_DIRECTIONS[index % ENTRY_DIRECTIONS.length];
             const symbolStr = String(symbol);
             const isOperator = ['+', '−', '×', '÷', '='].includes(symbolStr);
             const isMultiDigit = symbolStr.length >= 2;
@@ -1309,9 +1380,14 @@ mean([12, 15, 18, 20])"
             const leftArmX = isMultiDigit ? 24 : 30;
             const rightArmX = isMultiDigit ? 76 : 70;
 
+            const initialFlipStyle = dir.facingRight ? 'transform: scaleX(-1);' : '';
+            const textCounterFlip = dir.facingRight ? 'transform="translate(100, 0) scale(-1, 1)"' : '';
+
             return `
-                <div id="walker-${index}" class="walker-wrapper flex flex-col items-center opacity-0" style="transform: translateX(480px);">
-                    <svg viewBox="0 0 100 142" class="${sizeClasses} overflow-visible select-none">
+                <div id="walker-${index}" class="walker-wrapper flex flex-col items-center opacity-0"
+                     data-facing-right="${dir.facingRight ? '1' : '0'}"
+                     style="transform: translate(${dir.x}px, ${dir.y}px);">
+                    <svg id="walker-svg-${index}" viewBox="0 0 100 142" class="walker-svg ${sizeClasses} overflow-visible select-none" style="${initialFlipStyle}">
                         <ellipse cx="50" cy="133" rx="22" ry="4.5" fill="rgba(15, 23, 42, 0.16)" />
                         <circle class="dust-puff" cx="68" cy="127" r="4" fill="#cbd5e1" />
                         <circle class="dust-puff" cx="76" cy="123" r="3" fill="#e2e8f0" style="animation-delay: 0.18s;" />
@@ -1337,17 +1413,19 @@ mean([12, 15, 18, 20])"
                                 <circle cx="90" cy="53" r="4.5" fill="#ffffff" stroke="${theme.limb}" stroke-width="2.2" />
                             </g>
 
-                            <text id="walker-halo-${index}" x="50" y="84" text-anchor="middle"
-                                font-family="'Fredoka', sans-serif" font-weight="700" font-size="${fontSize}"
-                                fill="none" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
-                                ${symbolStr}
-                            </text>
-                            <text id="walker-text-${index}" x="50" y="84" text-anchor="middle"
-                                font-family="'Fredoka', sans-serif" font-weight="700" font-size="${fontSize}"
-                                fill="${theme.fill}" stroke="${theme.outline}" stroke-width="3.2" stroke-linejoin="round"
-                                paint-order="stroke fill">
-                                ${symbolStr}
-                            </text>
+                            <g id="walker-symbol-group-${index}" ${textCounterFlip}>
+                                <text id="walker-halo-${index}" x="50" y="84" text-anchor="middle"
+                                    font-family="'Fredoka', sans-serif" font-weight="700" font-size="${fontSize}"
+                                    fill="none" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+                                    ${symbolStr}
+                                </text>
+                                <text id="walker-text-${index}" x="50" y="84" text-anchor="middle"
+                                    font-family="'Fredoka', sans-serif" font-weight="700" font-size="${fontSize}"
+                                    fill="${theme.fill}" stroke="${theme.outline}" stroke-width="3.2" stroke-linejoin="round"
+                                    paint-order="stroke fill">
+                                    ${symbolStr}
+                                </text>
+                            </g>
 
                             <g class="character-eyes">
                                 <ellipse cx="42" cy="40" rx="5.5" ry="6.5" fill="#ffffff" stroke="${theme.outline}" stroke-width="2" />
@@ -1367,7 +1445,7 @@ mean([12, 15, 18, 20])"
             `;
         }
 
-        // --- 4. PROBLEM GENERATION & WALKING CHOREOGRAPHY ---
+        // --- 4. PROBLEM GENERATION & MULTI-SIDE WALKING CHOREOGRAPHY ---
         function selectOperation(op) {
             appState.selectedOp = op;
             document.querySelectorAll('.op-btn').forEach(btn => {
@@ -1468,7 +1546,7 @@ mean([12, 15, 18, 20])"
         function renderAndWalkEquation() {
             const container = document.getElementById('walkersContainer');
             const stagePrompt = document.getElementById('stagePromptText');
-            stagePrompt.innerHTML = `<i class="fa-solid fa-person-walking mr-1.5"></i> Watch the stickman numbers walk into place!`;
+            stagePrompt.innerHTML = `<i class="fa-solid fa-person-walking mr-1.5"></i> Here come the numbers from all sides of the screen!`;
 
             const exprTokens = Array.isArray(currentProblem.tokens) && currentProblem.tokens.length >= 3
                 ? currentProblem.tokens
@@ -1481,30 +1559,36 @@ mean([12, 15, 18, 20])"
                 { symbol: '?', mystery: true }
             ];
 
-            const staggerDelay = isMultiStep ? 130 : 240;
+            const randomDirections = pickRandomEntryDirections(items.length);
+            const staggerDelay = isMultiStep ? 130 : 220;
 
             container.innerHTML = items.map((item, idx) =>
-                createWalkingCharacterHTML(item.symbol, idx, item.mystery, isMultiStep)
+                createWalkingCharacterHTML(item.symbol, idx, item.mystery, isMultiStep, randomDirections[idx])
             ).join('');
 
             items.forEach((_, idx) => {
                 const el = document.getElementById(`walker-${idx}`);
+                const svgEl = document.getElementById(`walker-svg-${idx}`);
+                const symbolGroup = document.getElementById(`walker-symbol-group-${idx}`);
                 if (!el) return;
 
                 setTimeout(() => {
                     el.classList.remove('opacity-0');
                     el.classList.add('is-walking');
-                    el.style.transform = 'translateX(0px)';
+                    el.style.transform = 'translate(0px, 0px)';
                     playFootstepSound(idx);
                 }, idx * staggerDelay + 60);
 
                 setTimeout(() => {
                     el.classList.remove('is-walking');
                     el.classList.add('is-idle');
+                    if (svgEl) svgEl.style.transform = 'scaleX(1)';
+                    if (symbolGroup) symbolGroup.removeAttribute('transform');
+
                     if (idx === items.length - 1) {
                         stagePrompt.innerHTML = `<i class="fa-solid fa-circle-question mr-1.5"></i> What number is hiding behind the "?" stickman?`;
                     }
-                }, idx * staggerDelay + 950);
+                }, idx * staggerDelay + 980);
             });
         }
 
@@ -2127,26 +2211,6 @@ mean([12, 15, 18, 20])"
             }).join('');
         }
 
-        function renderCustomQuestionsList() {
-            const list = document.getElementById('customQuestionsList');
-            if (!list) return;
-            list.innerHTML = appState.customQuestions.map((q, idx) => {
-                const exprLabel = q.displayText || `${q.num1} ${q.operator} ${q.num2}`;
-                return `
-                <div class="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
-                    <div class="flex items-center gap-3">
-                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
-                        <span class="font-playful text-base font-bold text-slate-800">${escapeHTML(exprLabel)} = <span class="text-emerald-600">${q.answer}</span></span>
-                    </div>
-                    <button type="button" onclick="teacherDeleteCustomQuestion('${q.id}')" title="Remove Question"
-                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
-                        <i class="fa-solid fa-trash-can"></i>
-                    </button>
-                </div>
-            `;
-            }).join('');
-        }
-
         function switchStudent(studentId) {
             appState.activeStudentId = studentId;
             hasRegisteredSessionStudent = true;
@@ -2160,40 +2224,13 @@ mean([12, 15, 18, 20])"
             const nameInput = document.getElementById('newStudentNameInput');
             const classInput = document.getElementById('newStudentClassInput');
             const name = nameInput.value.trim();
-            const className = classInput.value.trim();
-            if (!name || !className) return;
+            const className = classInput ? classInput.value.trim() : 'General';
+            if (!name) return;
 
             registerOrSwitchStudentProfile(name, className);
             hasRegisteredSessionStudent = true;
             nameInput.value = '';
-            classInput.value = '';
-            updateHeaderUI();
-            closeStudentModal();
-        }
-
-        function selectOrCreateStudent(e) {
-            e.preventDefault();
-            const input = document.getElementById('newStudentNameInput');
-            const name = input.value.trim();
-            if (!name) return;
-
-            let existing = appState.students.find(s => s.name.toLowerCase() === name.toLowerCase());
-            if (!existing) {
-                existing = {
-                    id: 's_' + Date.now(),
-                    name: name,
-                    avatar: AVATARS[appState.students.length % AVATARS.length],
-                    score: 0,
-                    solved: 0,
-                    attempts: 0,
-                    streak: 0
-                };
-                appState.students.push(existing);
-            }
-
-            appState.activeStudentId = existing.id;
-            input.value = '';
-            saveState();
+            if (classInput) classInput.value = '';
             updateHeaderUI();
             closeStudentModal();
         }
@@ -2246,6 +2283,8 @@ mean([12, 15, 18, 20])"
                 num1: n1,
                 operator: op,
                 num2: n2,
+                tokens: [n1, op, n2],
+                displayText: `${n1} ${op} ${n2}`,
                 answer: ans
             };
         }
@@ -2386,18 +2425,21 @@ mean([12, 15, 18, 20])"
                 return;
             }
 
-            list.innerHTML = appState.customQuestions.map((q, idx) => `
+            list.innerHTML = appState.customQuestions.map((q, idx) => {
+                const exprLabel = q.displayText || `${q.num1} ${q.operator} ${q.num2}`;
+                return `
                 <div class="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
                     <div class="flex items-center gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
-                        <span class="font-playful text-base font-bold text-slate-800">${q.num1} ${q.operator} ${q.num2} = <span class="text-emerald-600">${q.answer}</span></span>
+                        <span class="font-playful text-base font-bold text-slate-800">${escapeHTML(exprLabel)} = <span class="text-emerald-600">${q.answer}</span></span>
                     </div>
                     <button type="button" onclick="teacherDeleteCustomQuestion('${q.id}')" title="Remove Question"
                         class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function renderTeacherDashboard() {
@@ -2581,7 +2623,7 @@ mean([12, 15, 18, 20])"
                 .replace(/"/g, '&quot;');
         }
 
-        // --- UNIVERSAL MATHEMATICS SOLVER ---
+        // --- UNIVERSAL MATHEMATICS SOLVER (ENHANCED MULTI-LEVEL ENGINE) ---
         function openUniversalSolver() {
             const modal = document.getElementById('universalSolverModal');
             modal.classList.remove('hidden');
@@ -2604,6 +2646,8 @@ mean([12, 15, 18, 20])"
 
         function loadMathExample(type) {
             const examples = {
+                pythagorean: 'Pythagorean theorem: a = 3, b = 4',
+                systems: 'Solve 2x + y = 10, x - y = 2',
                 calculus: 'Differentiate x^3 sin(x) with respect to x',
                 algebra: 'Solve x^2 - 5x + 6 = 0',
                 matrix: 'det([[1,2],[3,4]])'
@@ -2620,60 +2664,285 @@ mean([12, 15, 18, 20])"
 
         function formatMathOutput(value) {
             if (value === undefined || value === null) return String(value);
-            if (typeof value === 'number') return Number.isFinite(value) ? String(Number(value.toPrecision(12))) : String(value);
+            if (typeof value === 'number') {
+                if (!Number.isFinite(value)) return String(value);
+                const rounded = Math.round(value * 1e10) / 1e10;
+                return String(rounded);
+            }
             if (Array.isArray(value)) return JSON.stringify(value, null, 2);
             if (value && typeof value.toArray === 'function') return JSON.stringify(value.toArray(), null, 2);
             return String(value);
         }
 
-        function solveUniversalMath() {
+        function trySolvePythagorean(rawInput) {
+            const lower = rawInput.toLowerCase();
+            const isPythagoreanContext = /pythagor|hypotenuse|right\s*triangle|a\^2\s*\+\s*b\^2\s*=\s*c\^2|a²\s*\+\s*b²\s*=\s*c²/i.test(rawInput);
+
+            const assignA = rawInput.match(/\ba\s*=\s*([0-9]+(?:\.[0-9]+)?)/i);
+            const assignB = rawInput.match(/\bb\s*=\s*([0-9]+(?:\.[0-9]+)?)/i);
+            const assignC = rawInput.match(/\bc\s*=\s*([0-9]+(?:\.[0-9]+)?)/i);
+            const assignHyp = rawInput.match(/hypotenuse\s*(?:is|=|of)?\s*([0-9]+(?:\.[0-9]+)?)/i);
+
+            if (!isPythagoreanContext && !(assignA && assignB && /c\s*=\s*\?/i.test(rawInput))) {
+                return null;
+            }
+
+            let a = assignA ? parseFloat(assignA[1]) : null;
+            let b = assignB ? parseFloat(assignB[1]) : null;
+            let c = assignC ? parseFloat(assignC[1]) : (assignHyp ? parseFloat(assignHyp[1]) : null);
+
+            if (a === null && b === null && c === null) {
+                const nums = (rawInput.match(/[0-9]+(?:\.[0-9]+)?/g) || [])
+                    .map(Number)
+                    .filter(n => n !== 2);
+                if (nums.length >= 2) {
+                    if (/missing\s*leg|find\s*(?:leg|side)|given\s*hypotenuse/i.test(lower)) {
+                        c = Math.max(nums[0], nums[1]);
+                        a = Math.min(nums[0], nums[1]);
+                    } else {
+                        a = nums[0];
+                        b = nums[1];
+                    }
+                }
+            }
+
+            if (a !== null && b !== null && c === null) {
+                if (a <= 0 || b <= 0) {
+                    throw new Error('Side lengths in a right triangle must be positive numbers.');
+                }
+                const cSquared = a * a + b * b;
+                const cVal = Math.sqrt(cSquared);
+                const isExact = Number.isInteger(cVal);
+                const answer = isExact
+                    ? `c = ${cVal}`
+                    : `c = √${formatMathOutput(cSquared)} ≈ ${formatMathOutput(cVal)}`;
+
+                const steps = [
+                    `Apply the Pythagorean Theorem: a² + b² = c²`,
+                    `Substitute the two legs: a = ${a}, b = ${b}`,
+                    `Compute squares: ${a}² + ${b}² = ${formatMathOutput(a * a)} + ${formatMathOutput(b * b)} = ${formatMathOutput(cSquared)}`,
+                    `Take the square root: c = √${formatMathOutput(cSquared)} = ${formatMathOutput(cVal)}`
+                ];
+                return { answer, steps };
+            }
+
+            if (c !== null && (a !== null || b !== null)) {
+                const knownLeg = a !== null ? a : b;
+                const targetName = a !== null ? 'b' : 'a';
+                if (c <= knownLeg) {
+                    throw new Error(`The hypotenuse (c = ${c}) must be strictly greater than the leg (${knownLeg}).`);
+                }
+                const legSquared = c * c - knownLeg * knownLeg;
+                const legVal = Math.sqrt(legSquared);
+                const isExact = Number.isInteger(legVal);
+                const answer = isExact
+                    ? `${targetName} = ${legVal}`
+                    : `${targetName} = √${formatMathOutput(legSquared)} ≈ ${formatMathOutput(legVal)}`;
+
+                const steps = [
+                    `Start with the Pythagorean Theorem: a² + b² = c²`,
+                    `Rearrange for the missing leg: ${targetName}² = c² − ${a !== null ? 'a' : 'b'}²`,
+                    `Substitute c = ${c} and ${a !== null ? 'a' : 'b'} = ${knownLeg}: ${targetName}² = ${c}² − ${knownLeg}² = ${formatMathOutput(c * c)} − ${formatMathOutput(knownLeg * knownLeg)} = ${formatMathOutput(legSquared)}`,
+                    `Take the square root: ${targetName} = √${formatMathOutput(legSquared)} = ${formatMathOutput(legVal)}`
+                ];
+                return { answer, steps };
+            }
+
+            return null;
+        }
+
+        function trySolveGeometryHelper(rawInput) {
+            const lower = rawInput.toLowerCase();
+            const rMatch = rawInput.match(/\br\s*=\s*([0-9]+(?:\.[0-9]+)?)/i) || rawInput.match(/radius\s*(?:of|is|=)?\s*([0-9]+(?:\.[0-9]+)?)/i);
+            if (/area\s+of\s+(?:a\s+)?circle/i.test(lower) && rMatch) {
+                const r = parseFloat(rMatch[1]);
+                const area = Math.PI * r * r;
+                return {
+                    answer: `Area = ${formatMathOutput(r * r)}π ≈ ${formatMathOutput(area)}`,
+                    steps: [
+                        `Formula for area of a circle: A = πr²`,
+                        `Substitute r = ${r}: A = π × ${r}² = ${formatMathOutput(r * r)}π`,
+                        `Numerical approximation: A ≈ ${formatMathOutput(area)}`
+                    ]
+                };
+            }
+            if (/circumference\s+of\s+(?:a\s+)?circle/i.test(lower) && rMatch) {
+                const r = parseFloat(rMatch[1]);
+                const circ = 2 * Math.PI * r;
+                return {
+                    answer: `Circumference = ${formatMathOutput(2 * r)}π ≈ ${formatMathOutput(circ)}`,
+                    steps: [
+                        `Formula for circumference of a circle: C = 2πr`,
+                        `Substitute r = ${r}: C = 2 × π × ${r} = ${formatMathOutput(2 * r)}π`,
+                        `Numerical approximation: C ≈ ${formatMathOutput(circ)}`
+                    ]
+                };
+            }
+            if (/volume\s+of\s+(?:a\s+)?sphere/i.test(lower) && rMatch) {
+                const r = parseFloat(rMatch[1]);
+                const vol = (4 / 3) * Math.PI * Math.pow(r, 3);
+                return {
+                    answer: `Volume ≈ ${formatMathOutput(vol)}`,
+                    steps: [
+                        `Formula for volume of a sphere: V = (4/3)πr³`,
+                        `Substitute r = ${r}: V = (4/3) × π × ${r}³`,
+                        `Evaluate: V ≈ ${formatMathOutput(vol)}`
+                    ]
+                };
+            }
+            return null;
+        }
+
+        function normalizeNaturalMathExpression(raw) {
+            return raw
+                .replace(/[−–]/g, '-')
+                .replace(/[×·]/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/²/g, '^2')
+                .replace(/³/g, '^3')
+                .replace(/√\s*\(([^)]+)\)/g, 'sqrt($1)')
+                .replace(/√\s*([0-9a-zA-Z.]+)/g, 'sqrt($1)')
+                .replace(/π/g, 'pi')
+                .trim();
+        }
+
+        async function solveUniversalMath() {
             const input = document.getElementById('universalMathInput').value.trim();
             const resultBox = document.getElementById('universalMathResult');
             if (!input) {
                 showUniversalMathStatus('Please enter a mathematics problem first.', true);
                 return;
             }
-            if (typeof math === 'undefined' || typeof nerdamer === 'undefined') {
-                showUniversalMathStatus('The mathematics libraries could not load. Check your internet connection and reload MathWalkers.', true);
+            showUniversalMathStatus('Loading mathematics engines…');
+            try {
+                await window.mathLibrariesReady;
+            } catch (loadError) {
+                showUniversalMathStatus('The mathematics engines could not be downloaded. Check your internet connection and reload MathWalkers. Details: ' + (loadError && loadError.message ? loadError.message : String(loadError)), true);
                 return;
             }
 
             try {
                 let answer = '';
                 let steps = [];
-                const raw = input.replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi');
+                const raw = normalizeNaturalMathExpression(input);
                 const lower = raw.toLowerCase();
                 let match;
 
-                if ((match = lower.match(/^(?:differentiate|derivative of|find the derivative of)\s+(.+?)(?:\s+with respect to\s+([a-z]))?$/i))) {
-                    const expr = raw.replace(/^(differentiate|derivative of|find the derivative of)\s+/i, '').replace(/\s+with respect to\s+[a-z]$/i, '').trim();
-                    const variable = (lower.match(/with respect to\s+([a-z])/i) || [])[1] || 'x';
-                    answer = nerdamer.diff(expr, variable).toString();
-                    steps = [`Identify the expression: ${expr}.`, `Differentiate with respect to ${variable}.`, `Apply the appropriate differentiation rules (power, product, quotient, and/or chain rule).`, `Simplify the resulting expression: ${answer}.`];
-                } else if ((match = lower.match(/^(?:integrate|integral of|find the integral of)\s+(.+?)(?:\s+with respect to\s+([a-z]))?$/i))) {
+                const pythResult = trySolvePythagorean(raw);
+                if (pythResult) {
+                    answer = pythResult.answer;
+                    steps = pythResult.steps;
+                }
+                else if (trySolveGeometryHelper(raw)) {
+                    const geoResult = trySolveGeometryHelper(raw);
+                    answer = geoResult.answer;
+                    steps = geoResult.steps;
+                }
+                else if ((match = lower.match(/^(?:integrate|integral of)\s+(.+?)\s+from\s+([^\s]+)\s+to\s+([^\s]+)$/i))) {
+                    const exprPart = raw.replace(/^(?:integrate|integral of)\s+/i, '').replace(/\s+from\s+[^\s]+\s+to\s+[^\s]+$/i, '').trim();
+                    const lowerBound = match[2];
+                    const upperBound = match[3];
+                    const variable = (exprPart.match(/[a-z]/i) || ['x'])[0];
+                    const definiteRes = nerdamer(`defint(${exprPart}, ${lowerBound}, ${upperBound}, ${variable})`).evaluate().text();
+                    answer = definiteRes;
+                    steps = [
+                        `Identify definite integral: ∫ from ${lowerBound} to ${upperBound} of (${exprPart}) d${variable}.`,
+                        `Find the antiderivative F(${variable}) = ${nerdamer.integrate(exprPart, variable).toString()}.`,
+                        `Evaluate F(${upperBound}) − F(${lowerBound}) = ${answer}.`
+                    ];
+                }
+                else if ((match = lower.match(/^(?:integrate|integral of|find the integral of)\s+(.+?)(?:\s+with respect to\s+([a-z]))?$/i))) {
                     const expr = raw.replace(/^(integrate|integral of|find the integral of)\s+/i, '').replace(/\s+with respect to\s+[a-z]$/i, '').trim();
                     const variable = (lower.match(/with respect to\s+([a-z])/i) || [])[1] || 'x';
                     answer = nerdamer.integrate(expr, variable).toString() + ' + C';
-                    steps = [`Identify the integrand: ${expr}.`, `Integrate with respect to ${variable}.`, `Find an antiderivative using symbolic integration.`, `Remember to include the constant of integration C.`];
-                } else if ((match = raw.match(/^(?:solve\s+)?(.+?)\s*=\s*0(?:\s+for\s+([a-z]))?$/i))) {
-                    const equation = match[1].trim();
-                    const variable = match[2] || 'x';
-                    answer = nerdamer.solve(equation + '=0', variable).toString();
-                    steps = [`Write the equation in standard form: ${equation} = 0.`, `Solve for ${variable} using symbolic equation-solving methods.`, `Candidate solution(s): ${answer}.`, `Substitute each candidate into the original equation to verify it.`];
-                } else if (/^solve\s+/i.test(raw) && raw.includes('=')) {
-                    const equation = raw.replace(/^solve\s+/i, '');
-                    const variable = (equation.match(/[a-z]/i) || ['x'])[0];
-                    answer = nerdamer.solve(equation, variable).toString();
-                    steps = [`Start with the equation ${equation}.`, `Solve for ${variable}.`, `Solution set: ${answer}.`, `Check the solution in the original equation.`];
-                } else if (/^(simplify|expand|factor)\s+/i.test(raw)) {
+                    steps = [
+                        `Identify the integrand: ${expr}.`,
+                        `Integrate with respect to ${variable}.`,
+                        `Result: ${answer}`
+                    ];
+                }
+                else if ((match = lower.match(/^(?:differentiate|derivative of|find the derivative of)\s+(.+?)(?:\s+with respect to\s+([a-z]))?$/i))) {
+                    const expr = raw.replace(/^(differentiate|derivative of|find the derivative of)\s+/i, '').replace(/\s+with respect to\s+[a-z]$/i, '').trim();
+                    const variable = (lower.match(/with respect to\s+([a-z])/i) || [])[1] || 'x';
+                    answer = nerdamer.diff(expr, variable).toString();
+                    steps = [
+                        `Identify the expression: ${expr}.`,
+                        `Differentiate with respect to ${variable}.`,
+                        `Result: ${answer}`
+                    ];
+                }
+                else if ((match = raw.match(/^(?:limit\s+(?:of\s+)?)(.+?)\s+as\s+([a-z])\s*(?:->|→|approaches)\s*([^\s]+)$/i))) {
+                    const expr = match[1].trim();
+                    const variable = match[2];
+                    const point = match[3];
+                    answer = nerdamer(`limit(${expr}, ${variable}, ${point})`).toString();
+                    steps = [
+                        `Evaluate the limit of (${expr}) as ${variable} → ${point}.`,
+                        `Apply symbolic limit evaluation.`,
+                        `Limit = ${answer}`
+                    ];
+                }
+                else if ((raw.match(/=/g) || []).length >= 2 && /[,;\n]/.test(raw)) {
+                    const cleanedSystem = raw.replace(/^solve\s+(?:system\s*:?\s*)?/i, '').trim();
+                    const eqList = cleanedSystem.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+                    const sol = nerdamer.solveEquations(eqList);
+                    answer = sol.map(pair => `${pair[0]} = ${pair[1]}`).join(', ');
+                    steps = [
+                        `Identify system of ${eqList.length} equations: ${eqList.join(' ; ')}.`,
+                        `Solve simultaneously using symbolic elimination / substitution.`,
+                        `Solution: ${answer}`
+                    ];
+                }
+                else if (raw.includes('=') && !raw.includes('==')) {
+                    const cleanedEq = raw.replace(/^solve\s+/i, '').replace(/\s+for\s+([a-z])$/i, '').trim();
+                    const explicitVarMatch = raw.match(/\s+for\s+([a-z])$/i);
+                    const variable = explicitVarMatch ? explicitVarMatch[1] : ((cleanedEq.match(/[a-z]/i) || ['x'])[0]);
+                    const solved = nerdamer.solve(cleanedEq, variable).toString();
+                    answer = `${variable} = ${solved}`;
+                    steps = [
+                        `Equation to solve: ${cleanedEq}`,
+                        `Isolate variable ${variable} using symbolic algebra.`,
+                        `Solution set: ${answer}`
+                    ];
+                }
+                else if (/^(simplify|expand|factor)\s+/i.test(raw)) {
                     const operation = raw.match(/^(simplify|expand|factor)\s+/i)[1].toLowerCase();
-                    const expr = raw.replace(/^(simplify|expand|factor)\s+/i, '');
+                    const expr = raw.replace(/^(simplify|expand|factor)\s+/i, '').trim();
                     answer = operation === 'simplify' ? nerdamer(expr).toString() : nerdamer[operation](expr).toString();
-                    steps = [`Start with: ${expr}.`, `Apply the ${operation} operation.`, `Result: ${answer}.`];
-                } else {
-                    const value = math.evaluate(raw);
-                    answer = formatMathOutput(value);
-                    steps = [`Interpret the input using standard mathematical notation.`, `Evaluate the expression, including supported functions and operations.`, `Result: ${answer}.`];
+                    steps = [
+                        `Expression: ${expr}`,
+                        `Perform algebraic ${operation}.`,
+                        `Result: ${answer}`
+                    ];
+                }
+                else if ((match = raw.match(/^eigenvalues\s*\((.+)\)$/i))) {
+                    const mat = math.evaluate(match[1]);
+                    const eig = math.eigs(mat);
+                    answer = formatMathOutput(eig.values);
+                    steps = [
+                        `Compute eigenvalues λ of matrix ${match[1]}.`,
+                        `Solve characteristic equation det(A − λI) = 0.`,
+                        `Eigenvalues: ${answer}`
+                    ];
+                }
+                else {
+                    try {
+                        const value = math.evaluate(raw);
+                        answer = formatMathOutput(value);
+                        steps = [
+                            `Parse mathematical expression: ${raw}`,
+                            `Evaluate operations, functions, matrices, or statistical functions.`,
+                            `Result: ${answer}`
+                        ];
+                    } catch (mathJsErr) {
+                        const sym = nerdamer(raw).toString();
+                        answer = sym;
+                        steps = [
+                            `Interpret symbolic algebraic expression: ${raw}`,
+                            `Combine like terms and simplify symbolically.`,
+                            `Simplified form: ${answer}`
+                        ];
+                    }
                 }
 
                 document.getElementById('universalMathAnswer').textContent = answer;
@@ -2682,7 +2951,7 @@ mean([12, 15, 18, 20])"
                 document.getElementById('universalMathStatus').classList.add('hidden');
             } catch (error) {
                 resultBox.classList.add('hidden');
-                showUniversalMathStatus('I could not solve this input with the built-in engines. Check the notation, define the variable clearly, or try a supported expression. Details: ' + (error && error.message ? error.message : String(error)), true);
+                showUniversalMathStatus('Could not solve that input. Try formats like "Pythagorean theorem: a = 3, b = 4", "Solve x^2 - 5x + 6 = 0", or "Differentiate x^3 * sin(x)". Details: ' + (error && error.message ? error.message : String(error)), true);
             }
         }
 
