@@ -264,7 +264,7 @@
                         🦊
                     </div>
                     <div>
-                        <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">Active Explorer</div>
+                        <div id="displayClassName" class="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">Active Explorer</div>
                         <div id="displayStudentName" class="font-playful text-sm sm:text-base font-bold text-slate-800 leading-tight">Guest Explorer</div>
                     </div>
                 </div>
@@ -452,6 +452,47 @@
     <!-- ===================================================================== -->
     <!-- MODAL 1: STUDENT SELECTION / PROFILE MODAL                            -->
     <!-- ===================================================================== -->
+    <!-- WELCOME PAGE -->
+    <div id="welcomeScreen" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-gradient-to-br from-sky-100 via-emerald-50 to-yellow-100 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-indigo-100 p-6 sm:p-8 text-center">
+            <div class="text-4xl mb-1 select-none">🚶 <span class="font-playful font-bold text-indigo-600">1</span>＋<span class="font-playful font-bold text-pink-500">2</span> 🏃</div>
+            <h1 class="font-playful text-3xl sm:text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">Welcome to MathWalkers!</h1>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Watch the stickman numbers walk in &amp; solve them together. Tell us who you are to begin!</p>
+            <form onsubmit="startFromWelcome(event)" class="space-y-3 text-left">
+                <div>
+                    <label for="welcomeName" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+                    <input type="text" id="welcomeName" required maxlength="20" autocomplete="off" placeholder="e.g. Maya" class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-lg font-semibold text-slate-800 bg-white">
+                </div>
+                <div>
+                    <label for="welcomeClass" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Your Class</label>
+                    <input type="text" id="welcomeClass" required maxlength="20" autocomplete="off" list="welcomeClassList" placeholder="e.g. Grade 5-A" class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-lg font-semibold text-slate-800 bg-white">
+                    <datalist id="welcomeClassList"></datalist>
+                </div>
+                <button type="submit" class="w-full mt-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-playful text-xl font-bold shadow-lg transition active:scale-95">Let's Walk! 🚀</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TEACHER PASSWORD MODAL -->
+    <div id="teacherPwModal" class="fixed inset-0 z-[70] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-playful text-xl font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-lock text-emerald-600"></i> Teacher Portal</h2>
+                <button type="button" onclick="closeTeacherPassword()" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Enter the teacher password to continue.</p>
+            <form onsubmit="submitTeacherPassword(event)" class="space-y-3">
+                <input type="password" id="teacherPwInput" required autocomplete="off" placeholder="Password"
+                    class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none text-sm font-semibold">
+                <p id="teacherPwError" class="text-xs font-semibold text-rose-600 hidden">Incorrect password. Please try again.</p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeTeacherPassword()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Unlock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="studentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-[fadeIn_0.2s_ease-out]">
             <div class="flex items-center justify-between mb-4">
@@ -1137,6 +1178,7 @@
             if (!student) return;
             document.getElementById('studentAvatar').textContent = student.avatar;
             document.getElementById('displayStudentName').textContent = student.name;
+            document.getElementById('displayClassName').textContent = student.className ? 'Class ' + student.className : 'Active Explorer';
             document.getElementById('currentStudentBadge').textContent = student.name;
             document.getElementById('displayScore').textContent = student.score;
             document.getElementById('displayStreak').textContent = student.streak;
@@ -2187,9 +2229,32 @@
         }
 
         // --- 6. STUDENT SELECTION & ASSIGNMENT CODE MODALS ---
-        function openStudentModal() {
-            renderStudentRoster();
-            document.getElementById('studentModal').classList.remove('hidden');
+        function openStudentModal() { showWelcome(); }
+
+        function showWelcome() {
+            const classes = [...new Set(appState.students.map(s => s.className).filter(Boolean))];
+            document.getElementById('welcomeClassList').innerHTML = classes.map(c => `<option value="${escapeHTML(c)}"></option>`).join('');
+            document.getElementById('welcomeName').value = '';
+            document.getElementById('welcomeClass').value = '';
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+            setTimeout(() => document.getElementById('welcomeName').focus(), 50);
+        }
+
+        function startFromWelcome(e) {
+            e.preventDefault();
+            const name = document.getElementById('welcomeName').value.trim();
+            const cls = document.getElementById('welcomeClass').value.trim();
+            if (!name || !cls) return;
+            let st = appState.students.find(s => s.name.toLowerCase() === name.toLowerCase() && (s.className || '').toLowerCase() === cls.toLowerCase());
+            if (!st) {
+                st = { id: 's_' + Date.now(), name, className: cls, avatar: AVATARS[appState.students.length % AVATARS.length], score: 0, solved: 0, attempts: 0, streak: 0 };
+                appState.students.push(st);
+            }
+            appState.activeStudentId = st.id;
+            saveState();
+            updateHeaderUI();
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            generateNewProblem();
         }
 
         function closeStudentModal() {
@@ -2304,7 +2369,37 @@
         // --- 7. TEACHER SCOREBOARD & CUSTOM QUESTION SERIES PORTAL ---
         let resetConfirmArmed = false;
 
-        function openTeacherModal(defaultTab = 'scores') {
+        const TEACHER_PASSWORD = 'admin';
+        let teacherUnlocked = false, pendingTeacherTab = 'scores';
+
+        function openTeacherModal(tab = 'scores') {
+            if (teacherUnlocked) { openTeacherModalUnlocked(tab); return; }
+            pendingTeacherTab = tab;
+            const input = document.getElementById('teacherPwInput');
+            input.value = '';
+            document.getElementById('teacherPwError').classList.add('hidden');
+            document.getElementById('teacherPwModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function submitTeacherPassword(e) {
+            e.preventDefault();
+            const input = document.getElementById('teacherPwInput');
+            if (input.value === TEACHER_PASSWORD) {
+                teacherUnlocked = true;
+                closeTeacherPassword();
+                openTeacherModalUnlocked(pendingTeacherTab);
+            } else {
+                document.getElementById('teacherPwError').classList.remove('hidden');
+                input.select();
+            }
+        }
+
+        function closeTeacherPassword() {
+            document.getElementById('teacherPwModal').classList.add('hidden');
+        }
+
+        function openTeacherModalUnlocked(defaultTab = 'scores') {
             resetConfirmArmed = false;
             const resetBtn = document.getElementById('resetConfirmBtn');
             resetBtn.innerHTML = `<i class="fa-solid fa-rotate-left mr-1"></i> Reset All Scores`;
@@ -2334,6 +2429,7 @@
         }
 
         function closeTeacherModal() {
+            teacherUnlocked = false; // re-lock whenever the portal is closed
             document.getElementById('teacherModal').classList.add('hidden');
             updateHeaderUI();
         }
@@ -2536,7 +2632,7 @@
                                         <span>${escapeHTML(s.name)}</span>
                                         <span>${rankBadge}</span>
                                     </div>
-                                    <div class="text-[11px] text-slate-400">Streak: ${s.streak} 🔥</div>
+                                    <div class="text-[11px] text-slate-400">${s.className ? escapeHTML(s.className) + ' • ' : ''}Streak: ${s.streak} 🔥</div>
                                 </div>
                             </div>
                         </td>
@@ -2683,7 +2779,7 @@
         window.onload = function () {
             loadState();
             updateHeaderUI();
-            generateNewProblem();
+            showWelcome();
         };
     </script>
 </body>
