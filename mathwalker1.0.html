@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MathWalker 1.0 — Interactive Classroom Challenge</title>
+  <title>MathWalker 1.0 — Student Challenge</title>
   <style>
     :root {
       --bg-top: #ecfdf5;
@@ -148,7 +148,7 @@
 
     textarea,
     input[type="text"],
-    input[type="number"] {
+    input[type="password"] {
       width: 100%;
       font-family: inherit;
       font-size: 1rem;
@@ -223,6 +223,27 @@
       color: #991b1b;
     }
 
+    .share-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+    }
+
+    .share-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .share-row input {
+      flex: 1 1 320px;
+      background: #fff;
+      font-size: 0.9rem;
+    }
+
     .question-list {
       margin-top: 22px;
       display: grid;
@@ -247,13 +268,6 @@
       font-size: 0.85rem;
       font-weight: 700;
       color: var(--muted);
-    }
-
-    .question-prompt-preview {
-      font-size: 0.98rem;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      color: var(--ink);
     }
 
     .answer-row {
@@ -402,78 +416,31 @@
       </div>
 
       <div class="mode-switch" role="tablist" aria-label="Mode selector">
-        <button id="tabTeacher" class="mode-btn active" role="tab" aria-selected="true" type="button">
-          Teacher Setup
-        </button>
-        <button id="tabStudent" class="mode-btn" role="tab" aria-selected="false" type="button">
+        <button id="tabStudent" class="mode-btn active" role="tab" aria-selected="true" type="button">
           Student Challenge
+        </button>
+        <button id="tabTeacher" class="mode-btn" role="tab" aria-selected="false" type="button">
+          Teacher Setup
         </button>
       </div>
     </header>
 
-    <!-- TEACHER PANEL -->
-    <section id="panelTeacher" class="panel active" role="tabpanel" aria-labelledby="tabTeacher">
-      <h2 class="section-title">Create Custom Questions in Any Format</h2>
-      <p class="helper-text">
-        Write word problems, geometry prompts, multi-step puzzles, equations, or notes in any format.
-        Separate questions with a blank line—or use <code>---</code> on its own line—or click <strong>Add Single Question</strong>.
-        Optional answer keys and hints are supported so students can be challenged freely.
-      </p>
-
-      <label for="bulkQuestionsInput" class="field-label">
-        Paste or Type Questions (Any Format)
-      </label>
-      <textarea id="bulkQuestionsInput" placeholder="Example:
-Problem: A 13-meter ladder leans against a vertical wall. The base of the ladder is 5 meters away from the wall. How high up the wall does the top of the ladder reach?
-
-Solve for x: 2x + 7 = 19
-
----
-
-A train travels 120 km in 2 hours at a constant speed. What is its average speed in km/h?"></textarea>
-
-      <div class="btn-row">
-        <button id="btnImportQuestions" class="action-btn btn-primary" type="button">
-          Load Questions into Challenge
-        </button>
-        <button id="btnAddSingle" class="action-btn btn-secondary" type="button">
-          + Add Blank Question Card
-        </button>
-        <button id="btnLoadSamples" class="action-btn btn-amber" type="button">
-          Load Sample Challenge Set
-        </button>
-        <button id="btnClearAll" class="action-btn btn-danger" type="button">
-          Clear All
-        </button>
-      </div>
-
-      <div id="teacherStatus" class="status-banner" role="status"></div>
-
-      <div id="questionEditorList" class="question-list"></div>
-
-      <div class="btn-row" style="margin-top: 20px;">
-        <button id="btnStartStudent" class="action-btn btn-primary" type="button">
-          Launch Student Challenge &rarr;
-        </button>
-      </div>
-    </section>
-
-    <!-- STUDENT PANEL -->
-    <section id="panelStudent" class="panel" role="tabpanel" aria-labelledby="tabStudent">
+    <!-- STUDENT PANEL (Default when opened) -->
+    <section id="panelStudent" class="panel active" role="tabpanel" aria-labelledby="tabStudent">
       <div class="student-meta">
         <div>
           <span id="questionCounter" class="pill">Question 1 of 1</span>
           <span id="scoreBadge" class="pill score">Score: 0 / 0</span>
         </div>
         <button id="btnBackToTeacher" class="action-btn btn-secondary" type="button">
-          Edit Questions (Teacher)
+          Teacher Setup
         </button>
       </div>
 
       <div id="studentEmptyState" class="challenge-card" style="display: none;">
         <p class="challenge-prompt">No questions loaded yet.</p>
         <p class="helper-text" style="margin-top: 8px; margin-bottom: 0;">
-          Switch to <strong>Teacher Setup</strong> to enter word problems, equations, or challenges in any format.
+          Open <strong>Teacher Setup</strong> to enter word problems, equations, or challenges in any format.
         </p>
       </div>
 
@@ -485,7 +452,7 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
             <input
               id="studentAnswerInput"
               type="text"
-              placeholder="Type your answer (e.g., 12, 12m, 6, or your reasoning)..."
+              placeholder="Type your answer (e.g., 12, 12m, 7, or your explanation)..."
               autocomplete="off"
             />
             <button id="btnCheckAnswer" class="action-btn btn-primary" type="button">
@@ -508,6 +475,65 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
           </button>
         </div>
       </div>
+    </section>
+
+    <!-- TEACHER PANEL -->
+    <section id="panelTeacher" class="panel" role="tabpanel" aria-labelledby="tabTeacher">
+      <h2 class="section-title">Create Custom Questions in Any Format</h2>
+      <p class="helper-text">
+        Write word problems, geometry prompts, multi-step puzzles, equations, or open challenges in any format.
+        Separate questions with a blank line or <code>---</code> on its own line.
+      </p>
+
+      <label for="bulkQuestionsInput" class="field-label">
+        Paste or Type Questions (Any Format)
+      </label>
+      <textarea id="bulkQuestionsInput" placeholder="Example:
+Problem: A 13-meter ladder leans against a vertical wall. The base of the ladder is 5 meters away from the wall. How high up the wall does the top of the ladder reach?
+Answer: 12
+Hint: Use a^2 + b^2 = c^2.
+
+---
+
+Solve for x: 3x - 5 = 16
+Answer: 7"></textarea>
+
+      <div class="btn-row">
+        <button id="btnImportQuestions" class="action-btn btn-primary" type="button">
+          Load Questions &amp; Generate Student Link
+        </button>
+        <button id="btnAddSingle" class="action-btn btn-secondary" type="button">
+          + Add Blank Question Card
+        </button>
+        <button id="btnLoadSamples" class="action-btn btn-amber" type="button">
+          Load Sample Challenge Set
+        </button>
+        <button id="btnClearAll" class="action-btn btn-danger" type="button">
+          Clear All
+        </button>
+      </div>
+
+      <div id="teacherStatus" class="status-banner" role="status"></div>
+
+      <div class="share-box">
+        <label for="studentShareUrl" class="field-label" style="margin-bottom: 4px;">
+          Student Challenge Link (Contains Encoded Questions in URL)
+        </label>
+        <p class="helper-text" style="margin-bottom: 8px; font-size: 0.86rem;">
+          Because browser storage is local to each device, share this link with students so they open straight into the <strong>Student Challenge</strong> with your custom questions already loaded.
+        </p>
+        <div class="share-row">
+          <input id="studentShareUrl" type="text" readonly />
+          <button id="btnCopyShareLink" class="action-btn btn-primary" type="button">
+            Copy Student Link
+          </button>
+          <button id="btnStartStudent" class="action-btn btn-secondary" type="button">
+            Preview as Student &rarr;
+          </button>
+        </div>
+      </div>
+
+      <div id="questionEditorList" class="question-list"></div>
     </section>
 
     <footer class="app-footer">
@@ -542,6 +568,63 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
         }
       ];
 
+      function encodeQuestionsToHash(list) {
+        try {
+          const json = JSON.stringify(list);
+          const bytes = new TextEncoder().encode(json);
+          let binary = "";
+          for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          return "#q=" + encodeURIComponent(btoa(binary));
+        } catch (err) {
+          return "";
+        }
+      }
+
+      function decodeQuestionsFromHash() {
+        try {
+          const hash = window.location.hash || "";
+          const match = hash.match(/[#&]q=([^&]+)/);
+          if (!match) return null;
+          const binary = atob(decodeURIComponent(match[1]));
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const json = new TextDecoder().decode(bytes);
+          const parsed = JSON.parse(json);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        } catch (err) {
+          return null;
+        }
+        return null;
+      }
+
+      function loadQuestions() {
+        const fromUrl = decodeQuestionsFromHash();
+        if (fromUrl) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(fromUrl));
+          } catch (err) {}
+          return fromUrl;
+        }
+
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (err) {}
+
+        return DEFAULT_SAMPLES.map((item) => ({ ...item }));
+      }
+
       let questions = loadQuestions();
       let currentIndex = 0;
       let score = 0;
@@ -559,6 +642,8 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
       const btnClearAll = document.getElementById("btnClearAll");
       const btnStartStudent = document.getElementById("btnStartStudent");
       const btnBackToTeacher = document.getElementById("btnBackToTeacher");
+      const studentShareUrl = document.getElementById("studentShareUrl");
+      const btnCopyShareLink = document.getElementById("btnCopyShareLink");
 
       const teacherStatus = document.getElementById("teacherStatus");
       const questionEditorList = document.getElementById("questionEditorList");
@@ -575,27 +660,26 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
       const btnNextQuestion = document.getElementById("btnNextQuestion");
       const studentFeedback = document.getElementById("studentFeedback");
 
-      function loadQuestions() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              return parsed;
-            }
-          }
-        } catch (err) {
-          // Fallback to defaults if storage is unavailable
+      function syncShareUrl() {
+        const baseUrl = window.location.href.split("#")[0];
+        if (!questions || questions.length === 0) {
+          studentShareUrl.value = baseUrl;
+          return;
         }
-        return DEFAULT_SAMPLES.map((item) => ({ ...item }));
+        const hash = encodeQuestionsToHash(questions);
+        if (hash) {
+          window.history.replaceState(null, "", baseUrl + hash);
+          studentShareUrl.value = baseUrl + hash;
+        } else {
+          studentShareUrl.value = baseUrl;
+        }
       }
 
       function saveQuestions() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
-        } catch (err) {
-          // Ignore storage quota/restriction issues
-        }
+        } catch (err) {}
+        syncShareUrl();
       }
 
       function showTeacherStatus(message, type = "info") {
@@ -604,31 +688,24 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
       }
 
       function switchMode(mode) {
-        const isTeacher = mode === "teacher";
-        tabTeacher.classList.toggle("active", isTeacher);
-        tabTeacher.setAttribute("aria-selected", String(isTeacher));
-        panelTeacher.classList.toggle("active", isTeacher);
+        const isStudent = mode === "student";
+        tabStudent.classList.toggle("active", isStudent);
+        tabStudent.setAttribute("aria-selected", String(isStudent));
+        panelStudent.classList.toggle("active", isStudent);
 
-        tabStudent.classList.toggle("active", !isTeacher);
-        tabStudent.setAttribute("aria-selected", String(!isTeacher));
-        panelStudent.classList.toggle("active", !isTeacher);
+        tabTeacher.classList.toggle("active", !isStudent);
+        tabTeacher.setAttribute("aria-selected", String(!isStudent));
+        panelTeacher.classList.toggle("active", !isStudent);
 
-        if (!isTeacher) {
+        if (isStudent) {
           currentIndex = Math.min(currentIndex, Math.max(0, questions.length - 1));
           renderStudentStage();
         } else {
+          syncShareUrl();
           renderTeacherList();
         }
       }
 
-      /**
-       * Parses free-form teacher input without rejecting narrative text,
-       * word problems, symbols, or multi-line prompts.
-       * Supports:
-       * - Explicit `---` separators on their own line
-       * - Blank-line separated blocks (preserving multi-line prompts inside a block)
-       * - Optional inline `Answer:` or `Hint:` suffix lines if the teacher includes them
-       */
       function parseFreeFormatQuestions(rawText) {
         const normalized = rawText.replace(/
 /g, "
@@ -679,7 +756,7 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
           const empty = document.createElement("div");
           empty.className = "question-item";
           empty.innerHTML =
-            '<div class="question-prompt-preview">No questions in the current set yet. Paste questions above or click <strong>+ Add Blank Question Card</strong>.</div>';
+            '<div>No questions in the current set yet. Paste questions above or click <strong>+ Add Blank Question Card</strong>.</div>';
           questionEditorList.appendChild(empty);
           return;
         }
@@ -776,7 +853,6 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
         if (!studentNorm || !expectedNorm) return false;
         if (studentNorm === expectedNorm) return true;
 
-        // Allow matching leading number if student writes "12 meters" or "12m" when answer is "12"
         const studentNum = parseFloat(studentNorm.replace(/[^0-9.-]+/g, ""));
         const expectedNum = parseFloat(expectedNorm.replace(/[^0-9.-]+/g, ""));
         if (!Number.isNaN(studentNum) && !Number.isNaN(expectedNum)) {
@@ -826,7 +902,7 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
         saveQuestions();
         renderTeacherList();
         showTeacherStatus(
-          `Loaded ${questions.length} free-format question(s) successfully.`,
+          `Loaded ${questions.length} question(s) and updated the Student Challenge Link below.`,
           "success"
         );
       });
@@ -863,6 +939,19 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
         showTeacherStatus("Cleared all questions.", "info");
       });
 
+      btnCopyShareLink.addEventListener("click", async () => {
+        syncShareUrl();
+        const url = studentShareUrl.value;
+        try {
+          await navigator.clipboard.writeText(url);
+          showTeacherStatus("Copied Student Challenge Link to clipboard!", "success");
+        } catch (err) {
+          studentShareUrl.select();
+          document.execCommand("copy");
+          showTeacherStatus("Selected/copied Student Challenge Link.", "success");
+        }
+      });
+
       btnCheckAnswer.addEventListener("click", () => {
         if (questions.length === 0) return;
         const q = questions[currentIndex];
@@ -881,7 +970,7 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
             scoreBadge.textContent = `Score: ${score} / ${questions.length}`;
           }
           studentFeedback.textContent =
-            "Response recorded for open/free-format challenge! Discuss your reasoning with your class or teacher.";
+            "Response recorded for this challenge! Be ready to explain your solution.";
           studentFeedback.className = "feedback-box show correct";
           return;
         }
@@ -896,7 +985,7 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
           studentFeedback.className = "feedback-box show correct";
         } else {
           studentFeedback.textContent =
-            "Not quite—check your steps and try again, or press Hint for a nudge.";
+            "Not quite—try solving again or click Hint for a clue.";
           studentFeedback.className = "feedback-box show wrong";
         }
       });
@@ -907,7 +996,7 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
         studentFeedback.textContent =
           q.hint && q.hint.trim()
             ? "Hint: " + q.hint
-            : "Break the problem down step by step and identify what is given versus what you need to find.";
+            : "Identify what information is given, set up the relationship or formula, and solve step by step.";
         studentFeedback.className = "feedback-box show note";
       });
 
@@ -934,14 +1023,15 @@ A train travels 120 km in 2 hours at a constant speed. What is its average speed
         }
       });
 
-      tabTeacher.addEventListener("click", () => switchMode("teacher"));
       tabStudent.addEventListener("click", () => switchMode("student"));
+      tabTeacher.addEventListener("click", () => switchMode("teacher"));
       btnStartStudent.addEventListener("click", () => switchMode("student"));
       btnBackToTeacher.addEventListener("click", () => switchMode("teacher"));
 
-      // Initial render
-      renderTeacherList();
+      // Initial render: open directly to Student Challenge
+      syncShareUrl();
       renderStudentStage();
+      renderTeacherList();
     })();
   </script>
 </body>
