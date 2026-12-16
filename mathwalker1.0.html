@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MathWalker 1.0 — Student Challenge</title>
+  <title>MathWalker 1.0</title>
   <style>
     :root {
       --bg-top: #ecfdf5;
@@ -147,8 +147,7 @@
     }
 
     textarea,
-    input[type="text"],
-    input[type="password"] {
+    input[type="text"] {
       width: 100%;
       font-family: inherit;
       font-size: 1rem;
@@ -416,17 +415,76 @@
       </div>
 
       <div class="mode-switch" role="tablist" aria-label="Mode selector">
-        <button id="tabStudent" class="mode-btn active" role="tab" aria-selected="true" type="button">
-          Student Challenge
-        </button>
-        <button id="tabTeacher" class="mode-btn" role="tab" aria-selected="false" type="button">
+        <button id="tabTeacher" class="mode-btn active" role="tab" aria-selected="true" type="button">
           Teacher Setup
+        </button>
+        <button id="tabStudent" class="mode-btn" role="tab" aria-selected="false" type="button">
+          Student Challenge
         </button>
       </div>
     </header>
 
-    <!-- STUDENT PANEL (Default when opened) -->
-    <section id="panelStudent" class="panel active" role="tabpanel" aria-labelledby="tabStudent">
+    <!-- TEACHER PANEL -->
+    <section id="panelTeacher" class="panel active" role="tabpanel" aria-labelledby="tabTeacher">
+      <h2 class="section-title">Create Custom Questions in Any Format</h2>
+      <p class="helper-text">
+        Write word problems, geometry prompts, multi-step puzzles, equations, or open challenges in any format.
+        Separate questions with a blank line or <code>---</code> on its own line.
+      </p>
+
+      <label for="bulkQuestionsInput" class="field-label">
+        Paste or Type Questions (Any Format)
+      </label>
+      <textarea id="bulkQuestionsInput" placeholder="Example:
+Problem: A 13-meter ladder leans against a vertical wall. The base of the ladder is 5 meters away from the wall. How high up the wall does the top of the ladder reach?
+Answer: 12
+Hint: Use a^2 + b^2 = c^2.
+
+---
+
+Solve for x: 3x - 5 = 16
+Answer: 7"></textarea>
+
+      <div class="btn-row">
+        <button id="btnImportQuestions" class="action-btn btn-primary" type="button">
+          Load Questions &amp; Generate Student Link
+        </button>
+        <button id="btnAddSingle" class="action-btn btn-secondary" type="button">
+          + Add Blank Question Card
+        </button>
+        <button id="btnLoadSamples" class="action-btn btn-amber" type="button">
+          Load Sample Challenge Set
+        </button>
+        <button id="btnClearAll" class="action-btn btn-danger" type="button">
+          Clear All
+        </button>
+      </div>
+
+      <div id="teacherStatus" class="status-banner" role="status"></div>
+
+      <div class="share-box">
+        <label for="studentShareUrl" class="field-label" style="margin-bottom: 4px;">
+          Student Challenge Link (Contains Encoded Questions in URL)
+        </label>
+        <p class="helper-text" style="margin-bottom: 8px; font-size: 0.86rem;">
+          Share this link with students so they open straight into the <strong>Student Challenge</strong> with your custom questions loaded.
+        </p>
+        <div class="share-row">
+          <input id="studentShareUrl" type="text" readonly />
+          <button id="btnCopyShareLink" class="action-btn btn-primary" type="button">
+            Copy Student Link
+          </button>
+          <button id="btnStartStudent" class="action-btn btn-secondary" type="button">
+            Preview as Student &rarr;
+          </button>
+        </div>
+      </div>
+
+      <div id="questionEditorList" class="question-list"></div>
+    </section>
+
+    <!-- STUDENT PANEL -->
+    <section id="panelStudent" class="panel" role="tabpanel" aria-labelledby="tabStudent">
       <div class="student-meta">
         <div>
           <span id="questionCounter" class="pill">Question 1 of 1</span>
@@ -475,65 +533,6 @@
           </button>
         </div>
       </div>
-    </section>
-
-    <!-- TEACHER PANEL -->
-    <section id="panelTeacher" class="panel" role="tabpanel" aria-labelledby="tabTeacher">
-      <h2 class="section-title">Create Custom Questions in Any Format</h2>
-      <p class="helper-text">
-        Write word problems, geometry prompts, multi-step puzzles, equations, or open challenges in any format.
-        Separate questions with a blank line or <code>---</code> on its own line.
-      </p>
-
-      <label for="bulkQuestionsInput" class="field-label">
-        Paste or Type Questions (Any Format)
-      </label>
-      <textarea id="bulkQuestionsInput" placeholder="Example:
-Problem: A 13-meter ladder leans against a vertical wall. The base of the ladder is 5 meters away from the wall. How high up the wall does the top of the ladder reach?
-Answer: 12
-Hint: Use a^2 + b^2 = c^2.
-
----
-
-Solve for x: 3x - 5 = 16
-Answer: 7"></textarea>
-
-      <div class="btn-row">
-        <button id="btnImportQuestions" class="action-btn btn-primary" type="button">
-          Load Questions &amp; Generate Student Link
-        </button>
-        <button id="btnAddSingle" class="action-btn btn-secondary" type="button">
-          + Add Blank Question Card
-        </button>
-        <button id="btnLoadSamples" class="action-btn btn-amber" type="button">
-          Load Sample Challenge Set
-        </button>
-        <button id="btnClearAll" class="action-btn btn-danger" type="button">
-          Clear All
-        </button>
-      </div>
-
-      <div id="teacherStatus" class="status-banner" role="status"></div>
-
-      <div class="share-box">
-        <label for="studentShareUrl" class="field-label" style="margin-bottom: 4px;">
-          Student Challenge Link (Contains Encoded Questions in URL)
-        </label>
-        <p class="helper-text" style="margin-bottom: 8px; font-size: 0.86rem;">
-          Because browser storage is local to each device, share this link with students so they open straight into the <strong>Student Challenge</strong> with your custom questions already loaded.
-        </p>
-        <div class="share-row">
-          <input id="studentShareUrl" type="text" readonly />
-          <button id="btnCopyShareLink" class="action-btn btn-primary" type="button">
-            Copy Student Link
-          </button>
-          <button id="btnStartStudent" class="action-btn btn-secondary" type="button">
-            Preview as Student &rarr;
-          </button>
-        </div>
-      </div>
-
-      <div id="questionEditorList" class="question-list"></div>
     </section>
 
     <footer class="app-footer">
@@ -603,6 +602,10 @@ Answer: 7"></textarea>
         return null;
       }
 
+      function hasStudentLinkParam() {
+        return /[#&]q=([^&]+)/.test(window.location.hash || "");
+      }
+
       function loadQuestions() {
         const fromUrl = decodeQuestionsFromHash();
         if (fromUrl) {
@@ -660,26 +663,24 @@ Answer: 7"></textarea>
       const btnNextQuestion = document.getElementById("btnNextQuestion");
       const studentFeedback = document.getElementById("studentFeedback");
 
-      function syncShareUrl() {
+      function buildShareUrl() {
         const baseUrl = window.location.href.split("#")[0];
         if (!questions || questions.length === 0) {
-          studentShareUrl.value = baseUrl;
-          return;
+          return baseUrl;
         }
         const hash = encodeQuestionsToHash(questions);
-        if (hash) {
-          window.history.replaceState(null, "", baseUrl + hash);
-          studentShareUrl.value = baseUrl + hash;
-        } else {
-          studentShareUrl.value = baseUrl;
-        }
+        return hash ? baseUrl + hash : baseUrl;
+      }
+
+      function syncShareInput() {
+        studentShareUrl.value = buildShareUrl();
       }
 
       function saveQuestions() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
         } catch (err) {}
-        syncShareUrl();
+        syncShareInput();
       }
 
       function showTeacherStatus(message, type = "info") {
@@ -688,20 +689,20 @@ Answer: 7"></textarea>
       }
 
       function switchMode(mode) {
-        const isStudent = mode === "student";
-        tabStudent.classList.toggle("active", isStudent);
-        tabStudent.setAttribute("aria-selected", String(isStudent));
-        panelStudent.classList.toggle("active", isStudent);
+        const isTeacher = mode === "teacher";
+        tabTeacher.classList.toggle("active", isTeacher);
+        tabTeacher.setAttribute("aria-selected", String(isTeacher));
+        panelTeacher.classList.toggle("active", isTeacher);
 
-        tabTeacher.classList.toggle("active", !isStudent);
-        tabTeacher.setAttribute("aria-selected", String(!isStudent));
-        panelTeacher.classList.toggle("active", !isStudent);
+        tabStudent.classList.toggle("active", !isTeacher);
+        tabStudent.setAttribute("aria-selected", String(!isTeacher));
+        panelStudent.classList.toggle("active", !isTeacher);
 
-        if (isStudent) {
+        if (!isTeacher) {
           currentIndex = Math.min(currentIndex, Math.max(0, questions.length - 1));
           renderStudentStage();
         } else {
-          syncShareUrl();
+          syncShareInput();
           renderTeacherList();
         }
       }
@@ -940,7 +941,7 @@ Answer: 7"></textarea>
       });
 
       btnCopyShareLink.addEventListener("click", async () => {
-        syncShareUrl();
+        syncShareInput();
         const url = studentShareUrl.value;
         try {
           await navigator.clipboard.writeText(url);
@@ -1023,15 +1024,18 @@ Answer: 7"></textarea>
         }
       });
 
-      tabStudent.addEventListener("click", () => switchMode("student"));
       tabTeacher.addEventListener("click", () => switchMode("teacher"));
+      tabStudent.addEventListener("click", () => switchMode("student"));
       btnStartStudent.addEventListener("click", () => switchMode("student"));
       btnBackToTeacher.addEventListener("click", () => switchMode("teacher"));
 
-      // Initial render: open directly to Student Challenge
-      syncShareUrl();
-      renderStudentStage();
-      renderTeacherList();
+      // Open Teacher Setup on normal visit; open Student Challenge when opened via a #q= student link
+      syncShareInput();
+      if (hasStudentLinkParam()) {
+        switchMode("student");
+      } else {
+        switchMode("teacher");
+      }
     })();
   </script>
 </body>
