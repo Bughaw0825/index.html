@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathWalkers - Stickman Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for playful kid-friendly typography & Inter for clean UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Celebration Effects -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        html, body {
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fef9c3 100%);
+        }
+
+        h1, h2, h3, .font-playful {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* --- WALKING CHARACTER ANIMATIONS --- */
+        @keyframes walkBounce {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            25% { transform: translateY(-12px) rotate(2deg); }
+            50% { transform: translateY(0px) rotate(4deg); }
+            75% { transform: translateY(-12px) rotate(-2deg); }
+        }
+
+        @keyframes stickLegLeft {
+            0%   { transform: rotate(-32deg); }
+            25%  { transform: rotate(0deg) translateY(-3px); }
+            50%  { transform: rotate(32deg); }
+            75%  { transform: rotate(8deg) translateY(-6px); }
+            100% { transform: rotate(-32deg); }
+        }
+
+        @keyframes stickLegRight {
+            0%   { transform: rotate(32deg); }
+            25%  { transform: rotate(8deg) translateY(-6px); }
+            50%  { transform: rotate(-32deg); }
+            75%  { transform: rotate(0deg) translateY(-3px); }
+            100% { transform: rotate(32deg); }
+        }
+
+        @keyframes stickArmLeft {
+            0%, 100% { transform: rotate(26deg); }
+            50%      { transform: rotate(-28deg); }
+        }
+
+        @keyframes stickArmRight {
+            0%, 100% { transform: rotate(-26deg); }
+            50%      { transform: rotate(28deg); }
+        }
+
+        @keyframes idleWave {
+            0%, 100% { transform: rotate(0deg); }
+            25%      { transform: rotate(-24deg); }
+            50%      { transform: rotate(10deg); }
+            75%      { transform: rotate(-20deg); }
+        }
+
+        @keyframes eyeBlink {
+            0%, 92%, 100% { transform: scaleY(1); }
+            95%           { transform: scaleY(0.1); }
+        }
+
+        @keyframes dustPuff {
+            0%   { opacity: 0.75; transform: scale(0.4) translate(0, 0); }
+            100% { opacity: 0; transform: scale(1.6) translate(14px, -6px); }
+        }
+
+        @keyframes idleBob {
+            0%, 100% { transform: translateY(0px) scale(1, 1); }
+            50% { transform: translateY(-4px) scale(1.03, 0.97); }
+        }
+
+        @keyframes celebrateJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            40% { transform: translateY(-28px) scale(1.12) rotate(5deg); }
+            60% { transform: translateY(-28px) scale(1.12) rotate(-5deg); }
+        }
+
+        @keyframes shakeHead {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px) rotate(-4deg); }
+            40%, 80% { transform: translateX(8px) rotate(4deg); }
+        }
+
+        /* Walking State Classes */
+        .walker-wrapper {
+            transition: transform 1.15s cubic-bezier(0.22, 0.85, 0.3, 1), opacity 0.35s ease;
+        }
+
+        .is-walking .character-body {
+            animation: walkBounce 0.38s infinite ease-in-out;
+        }
+
+        .is-walking .leg-left {
+            transform-origin: 43px 86px;
+            animation: stickLegLeft 0.38s infinite linear;
+        }
+
+        .is-walking .leg-right {
+            transform-origin: 57px 86px;
+            animation: stickLegRight 0.38s infinite linear;
+        }
+
+        .is-walking .arm-left {
+            transform-origin: 34px 56px;
+            animation: stickArmLeft 0.38s infinite ease-in-out;
+        }
+
+        .is-walking .arm-right {
+            transform-origin: 66px 56px;
+            animation: stickArmRight 0.38s infinite ease-in-out;
+        }
+
+        .is-walking .dust-puff {
+            animation: dustPuff 0.38s infinite ease-out;
+        }
+
+        .dust-puff {
+            opacity: 0;
+        }
+
+        .character-eyes {
+            transform-origin: 50px 38px;
+            animation: eyeBlink 4s infinite;
+        }
+
+        /* Idle / Arrived State */
+        .is-idle .character-body {
+            animation: idleBob 2.1s infinite ease-in-out;
+        }
+
+        .is-idle .arm-right {
+            transform-origin: 66px 56px;
+            animation: idleWave 2.6s infinite ease-in-out;
+        }
+
+        .is-celebrating .character-body {
+            animation: celebrateJump 0.55s infinite ease-in-out;
+        }
+
+        .is-celebrating .arm-left {
+            transform-origin: 34px 56px;
+            transform: rotate(135deg);
+        }
+
+        .is-celebrating .arm-right {
+            transform-origin: 66px 56px;
+            transform: rotate(-135deg);
+        }
+
+        .is-wrong .character-body {
+            animation: shakeHead 0.5s ease-in-out;
+        }
+
+        /* Stage Floor Grid */
+        .stage-floor {
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+        }
+
+
+        /* --- STICKMAN MODE (dark stage, glowing math, yellow stick figures) --- */
+        #waveTitle { display: none; }
+        .stick #waveTitle { display: block; }
+        .stick .stage-deco { display: none; }
+        .stick .stage-floor {
+            background-color: #000;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.20) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.20) 1px, transparent 1px),
+                linear-gradient(to top, rgba(255,255,255,0.38), rgba(255,255,255,0) 24%);
+            background-size: 56px 56px, 56px 56px, 100% 100%;
+        }
+        .stick #promptCard { background: rgba(0,0,0,0.75); color: #fff; border-color: #facc15; text-shadow: 0 0 8px rgba(255,255,255,0.6); }
+        .stick #equationStage .walker-wrapper { z-index: 10; }
+        @keyframes stageShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-7px, 3px) rotate(-0.3deg); }
+            40% { transform: translate(6px, -4px) rotate(0.3deg); }
+            60% { transform: translate(-5px, -2px); }
+            80% { transform: translate(4px, 4px); }
+        }
+        #equationStage.shake { animation: stageShake 0.38s ease-in-out; }
+        .hop .character-body { animation: celebrateJump 0.6s ease-in-out; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen overflow-hidden flex flex-col justify-between selection:bg-indigo-200">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm border-b border-slate-200 shrink-0 z-30">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-500 text-white flex items-center justify-center shadow-md font-playful text-lg font-bold transform -rotate-3">
+                    1+2
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent leading-tight">
+                        MathWalkers
+                    </h1>
+                    <p class="text-[10px] text-slate-500 font-medium hidden md:block leading-none">Watch the stickman numbers walk & solve together!</p>
+                </div>
+            </div>
+
+            <!-- Controls & Teacher Portal Button -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Load Assignment Code Button (For Students receiving a code offline) -->
+                <button onclick="openAssignmentCodeModal()" title="Enter an Assignment Code from your teacher"
+                    class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold border border-indigo-200">
+                    <i class="fa-solid fa-key"></i>
+                    <span class="hidden sm:inline">Enter Code</span>
+                </button>
+
+                <!-- Quick PEMDAS / Multi-Step Preset Button -->
+                <button onclick="loadPresetPemdasSeries()" title="Load the 12 Order-of-Operations (PEMDAS) problems"
+                    class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold border border-purple-200">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span class="hidden md:inline">12 PEMDAS</span>
+                </button>
+
+                <button id="stickToggleBtn" type="button" onclick="toggleStickMode()" title="Switch between Stickman Mode and the classic look"
+                    class="px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-yellow-300 transition active:scale-95 flex items-center gap-1.5 text-xs font-bold border border-slate-700">
+                    <span>🌑</span><span id="stickToggleText" class="hidden md:inline">Stickman Mode</span>
+                </button>
+
+                <!-- Sound Toggle -->
+                <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound Effects"
+                    class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold">
+                    <i id="soundIcon" class="fa-solid fa-volume-high text-indigo-600"></i>
+                    <span class="hidden md:inline" id="soundText">Sound On</span>
+                </button>
+
+                <!-- Switch Student Button -->
+                <button onclick="openStudentModal()"
+                    class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold border border-amber-200">
+                    <i class="fa-solid fa-user-astronaut"></i>
+                    <span id="currentStudentBadge">Select Student</span>
+                </button>
+
+                <!-- Teacher Dashboard Button -->
+                <button onclick="openTeacherModal()"
+                    class="px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-sm hover:shadow transition active:scale-95 flex items-center gap-1.5 text-xs font-bold">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                    <span>Teacher Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER (Strict 100dvh Fit, Zero Scroll) -->
+    <main class="max-w-6xl w-full mx-auto px-2.5 sm:px-4 py-1.5 sm:py-2 flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2 overflow-hidden">
+
+        <!-- STUDENT STATUS & TOPIC SELECTOR BAR -->
+        <section class="bg-white rounded-2xl px-3 py-1.5 shadow-sm border border-slate-100 shrink-0 flex flex-col lg:flex-row items-center justify-between gap-1.5">
+            <!-- Active Student Stats -->
+            <div class="flex items-center gap-2.5 w-full lg:w-auto justify-between lg:justify-start">
+                <div class="flex items-center gap-2">
+                    <div id="studentAvatar" class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg font-bold shadow-inner">
+                        🦊
+                    </div>
+                    <div>
+                        <div id="displayClassName" class="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">Active Explorer</div>
+                        <div id="displayStudentName" class="font-playful text-sm sm:text-base font-bold text-slate-800 leading-tight">Guest Explorer</div>
+                    </div>
+                </div>
+
+                <!-- Score & Streak Pills -->
+                <div class="flex items-center gap-1.5">
+                    <div class="bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-xl text-center">
+                        <div class="text-[8px] font-bold uppercase text-indigo-400 leading-none">Score</div>
+                        <div id="displayScore" class="font-playful text-sm sm:text-base font-bold text-indigo-700 leading-tight">0</div>
+                    </div>
+                    <div class="bg-orange-50 border border-orange-100 px-2 py-0.5 rounded-xl text-center">
+                        <div class="text-[8px] font-bold uppercase text-orange-400 leading-none">Streak</div>
+                        <div class="font-playful text-sm sm:text-base font-bold text-orange-600 leading-tight">
+                            <span id="displayStreak">0</span> 🔥
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Operation & Difficulty Selectors -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5 w-full lg:w-auto">
+                <!-- Question Mode Badge (Auto vs Teacher Series) -->
+                <button id="modeIndicatorBtn" type="button" onclick="openTeacherModal('questions')" title="Active Teacher Assignment Series"
+                    class="hidden px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span id="modeIndicatorText">Teacher Series</span>
+                </button>
+
+                <!-- 4 Core Math Operations Pill Buttons -->
+                <div id="operationButtons" role="group" aria-label="Math Operation"
+                    class="inline-flex flex-wrap items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 gap-0.5">
+                    <button type="button" data-op="add" onclick="selectOperation('add')"
+                        class="op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm">
+                        <span>➕</span><span>Addition</span>
+                    </button>
+                    <button type="button" data-op="sub" onclick="selectOperation('sub')"
+                        class="op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:bg-white/70">
+                        <span>➖</span><span>Subtraction</span>
+                    </button>
+                    <button type="button" data-op="mul" onclick="selectOperation('mul')"
+                        class="op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:bg-white/70">
+                        <span>✖️</span><span>Multiplication</span>
+                    </button>
+                    <button type="button" data-op="div" onclick="selectOperation('div')"
+                        class="op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:bg-white/70">
+                        <span>➗</span><span>Division</span>
+                    </button>
+                    <button type="button" data-op="all" onclick="selectOperation('all')"
+                        class="op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:bg-white/70" title="Mixed Operations">
+                        <span>🎲</span><span class="hidden xl:inline">Mix</span>
+                    </button>
+                </div>
+
+                <select id="difficultySelect" onchange="changeSettings()" aria-label="Difficulty Level"
+                    class="px-2 py-1 rounded-xl bg-slate-50 border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+                    <option value="easy">⭐ Easy</option>
+                    <option value="medium">⭐⭐ Medium</option>
+                    <option value="hard">⭐⭐⭐ Challenge</option>
+                </select>
+
+                <button onclick="replayWalkAnimation()" title="Watch the stickman numbers walk in again!"
+                    class="px-2 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-700 text-[11px] sm:text-xs font-semibold transition active:scale-95 flex items-center gap-1">
+                    <i class="fa-solid fa-person-walking"></i>
+                    <span class="hidden sm:inline">Re-Walk</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- WALKING EQUATION STAGE + COMPACT INTERACTION DECK -->
+        <section class="bg-white rounded-3xl shadow-lg border-2 border-indigo-100 overflow-hidden flex-1 min-h-0 flex flex-col">
+            <!-- Stage Top Banner -->
+            <div class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-3.5 py-1 text-white flex items-center justify-between text-[11px] sm:text-xs font-semibold shrink-0">
+                <span id="stagePromptText" class="truncate"><i class="fa-solid fa-sparkles mr-1.5"></i> Here come the numbers! Watch them line up...</span>
+                <span id="questionCounterBadge" class="bg-white/20 px-2.5 py-0.5 rounded-full shrink-0 ml-2">Problem #1</span>
+            </div>
+
+            <!-- Interactive Stage Canvas where Numbers Walk -->
+            <div id="equationStage" class="relative flex-1 min-h-0 stage-floor flex flex-col gap-1 items-center justify-center px-2 sm:px-6 py-1 overflow-hidden select-none">
+                <!-- Decorative Background Clouds -->
+                <div class="stage-deco absolute top-2 left-8 text-sky-200/70 text-2xl sm:text-3xl pointer-events-none"><i class="fa-solid fa-cloud"></i></div>
+                <div class="stage-deco absolute top-4 right-12 text-sky-200/70 text-3xl sm:text-4xl pointer-events-none"><i class="fa-solid fa-cloud"></i></div>
+                
+                <!-- Stage Ground Line -->
+                <div class="stage-deco absolute bottom-2 left-0 right-0 h-2 bg-gradient-to-r from-emerald-300 via-green-400 to-emerald-300 opacity-60 rounded-full mx-4"></div>
+
+                <div id="waveTitle" class="absolute top-1.5 left-1/2 -translate-x-1/2 z-20 font-playful font-bold uppercase text-white text-sm sm:text-lg pointer-events-none" style="letter-spacing:.2em; text-shadow:0 0 10px #fff, 0 0 22px rgba(255,255,255,.7);">WAVE 1</div>
+                <div id="stageFlash" class="absolute inset-0 pointer-events-none z-30 opacity-0"></div>
+                <div id="promptCard" class="hidden relative z-10 max-w-3xl w-[96%] text-center bg-white/90 border-2 border-indigo-100 rounded-2xl px-3 py-1.5 font-playful text-base sm:text-xl font-bold text-slate-800 shadow-sm max-h-[34%] overflow-y-auto"></div>
+                <!-- Walking Characters Container -->
+                <div id="walkersContainer" class="relative z-10 flex items-end justify-center gap-0.5 sm:gap-1.5 md:gap-2.5 w-full max-w-5xl flex-wrap sm:flex-nowrap">
+                    <!-- Dynamic Walking Number Characters will be injected here -->
+                </div>
+            </div>
+
+            <!-- ANSWER INPUT & INTERACTION DECK (Compact & Guaranteed Zero Scroll) -->
+            <div class="bg-slate-50 border-t border-slate-100 px-3 sm:px-4 py-2 shrink-0">
+                <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3">
+                    <!-- Answer Form -->
+                    <form id="answerForm" onsubmit="checkAnswer(event)" class="w-full md:w-auto flex items-center justify-center gap-1.5 sm:gap-2 shrink-0">
+                        <input type="text" inputmode="text" autocapitalize="off" spellcheck="false" id="answerInput" required autocomplete="off" placeholder="Answer..."
+                            class="w-36 sm:w-48 text-center font-playful text-xl sm:text-2xl font-bold py-1.5 px-2.5 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition bg-white shadow-inner text-slate-800 placeholder:text-slate-300 placeholder:text-base">
+
+                        <button type="submit" id="submitBtn"
+                            class="whitespace-nowrap px-4 py-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-playful text-base sm:text-lg font-bold shadow-md hover:shadow-lg transition transform active:scale-95 flex items-center justify-center gap-1.5">
+                            <span>Solve!</span>
+                            <i class="fa-solid fa-wand-magic-sparkles text-xs sm:text-sm"></i>
+                        </button>
+
+                        <button type="button" id="nextBtn" onclick="generateNewProblem()"
+                            class="hidden whitespace-nowrap px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-playful text-base sm:text-lg font-bold shadow-md hover:shadow-lg transition transform active:scale-95 flex items-center justify-center gap-1.5">
+                            <span>Next</span>
+                            <i class="fa-solid fa-arrow-right text-xs sm:text-sm"></i>
+                        </button>
+
+                        <button type="button" onclick="toggleHint()" title="Visual Math Helper"
+                            class="px-3 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                            <span>Explain It!</span>
+                        </button>
+                    </form>
+
+                    <!-- Inline Feedback & Multilingual Visual Explainer Strip -->
+                    <div id="feedbackBox" class="hidden flex-1 w-full rounded-2xl px-3 py-1.5 border transition-all max-h-[96px] overflow-y-auto">
+                        <div class="flex items-start gap-2">
+                            <div id="feedbackIcon" class="text-xl sm:text-2xl shrink-0 mt-0.5">🎉</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <h3 id="feedbackTitle" class="font-playful text-xs sm:text-sm font-bold">Awesome Job!</h3>
+                                    <!-- 10-Language Selector for Explain It! -->
+                                    <div class="flex items-center gap-1">
+                                        <i class="fa-solid fa-language text-slate-500 text-xs"></i>
+                                        <select id="explainLangSelect" onchange="changeExplainLanguage(this.value)" aria-label="Explanation Language"
+                                            class="text-[11px] font-semibold bg-white/90 border border-slate-300 rounded-lg px-1.5 py-0.5 text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                                            <option value="en">🇺🇸 English</option>
+                                            <option value="ja">🇯🇵 日本語 (Japanese)</option>
+                                            <option value="tl">🇵🇭 Filipino (Tagalog)</option>
+                                            <option value="ko">🇰🇷 한국어 (Korean)</option>
+                                            <option value="es">🇪🇸 Español (Spanish)</option>
+                                            <option value="fr">🇫🇷 Français (French)</option>
+                                            <option value="de">🇩🇪 Deutsch (German)</option>
+                                            <option value="zh">🇨🇳 中文 (Chinese)</option>
+                                            <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+                                            <option value="ar">🇸🇦 العربية (Arabic)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <p id="feedbackMessage" class="text-xs text-slate-700 leading-snug mt-0.5"></p>
+                                
+                                <!-- Visual Step-by-Step Math Explainer Area -->
+                                <div id="visualExplainerContainer" class="mt-1 hidden">
+                                    <div id="visualBlocksArea" class="flex flex-wrap items-center gap-1.5 bg-white/85 px-2 py-1 rounded-xl border border-black/5">
+                                        <!-- Visual blocks/dots/groups injected dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="symbolPad" class="hidden max-w-xl mx-auto mt-1 flex flex-wrap justify-center gap-1">
+                    <button type="button" onclick="appendDigit('(')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">(</button><button type="button" onclick="appendDigit(')')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">)</button><button type="button" onclick="appendDigit('/')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">/</button><button type="button" onclick="appendDigit('^')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">^</button><button type="button" onclick="appendDigit('.')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">.</button><button type="button" onclick="appendDigit('-')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">-</button><button type="button" onclick="appendDigit('+')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">+</button><button type="button" onclick="appendDigit('×')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">×</button><button type="button" onclick="appendDigit('π')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">π</button><button type="button" onclick="appendDigit('√')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">√</button><button type="button" onclick="appendDigit('=')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">=</button><button type="button" onclick="appendDigit(',')" class="px-2.5 py-0.5 bg-white rounded-lg border border-slate-200 font-playful font-bold text-sm hover:bg-indigo-50 active:bg-indigo-100">,</button>
+                </div>
+                <!-- Quick Touch Number Pad for Mobile Screens -->
+                <div class="max-w-md mx-auto mt-1.5 grid grid-cols-6 gap-1 sm:hidden">
+                    <button type="button" onclick="appendDigit(1)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">1</button>
+                    <button type="button" onclick="appendDigit(2)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">2</button>
+                    <button type="button" onclick="appendDigit(3)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">3</button>
+                    <button type="button" onclick="appendDigit(4)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">4</button>
+                    <button type="button" onclick="appendDigit(5)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">5</button>
+                    <button type="button" onclick="clearDigit()" class="py-1 bg-rose-50 text-rose-600 rounded-lg shadow-xs border border-rose-200 font-bold text-xs active:bg-rose-100"><i class="fa-solid fa-delete-left"></i></button>
+                    <button type="button" onclick="appendDigit(6)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">6</button>
+                    <button type="button" onclick="appendDigit(7)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">7</button>
+                    <button type="button" onclick="appendDigit(8)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">8</button>
+                    <button type="button" onclick="appendDigit(9)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">9</button>
+                    <button type="button" onclick="appendDigit(0)" class="py-1 bg-white rounded-lg shadow-xs border border-slate-200 font-playful font-bold text-sm active:bg-indigo-50">0</button>
+                    <button type="button" onclick="toggleHint()" class="py-1 bg-amber-50 text-amber-600 rounded-lg shadow-xs border border-amber-200 font-bold text-xs active:bg-amber-100"><i class="fa-solid fa-lightbulb"></i></button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- COMPACT FOOTER -->
+    <footer class="text-center py-0.5 text-[10px] text-slate-500 shrink-0">
+        MathWalkers Interactive Classroom • Built for curious minds & supportive teachers
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: STUDENT SELECTION / PROFILE MODAL                            -->
+    <!-- ===================================================================== -->
+    <!-- WELCOME PAGE -->
+    <div id="welcomeScreen" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-gradient-to-br from-sky-100 via-emerald-50 to-yellow-100 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-indigo-100 p-6 sm:p-8 text-center">
+            <div class="text-4xl mb-1 select-none">🚶 <span class="font-playful font-bold text-indigo-600">1</span>＋<span class="font-playful font-bold text-pink-500">2</span> 🏃</div>
+            <h1 class="font-playful text-3xl sm:text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">Welcome to MathWalkers!</h1>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Watch the stickman numbers walk in &amp; solve them together. Tell us who you are to begin!</p>
+            <form onsubmit="startFromWelcome(event)" class="space-y-3 text-left">
+                <div>
+                    <label for="welcomeName" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+                    <input type="text" id="welcomeName" required maxlength="20" autocomplete="off" placeholder="e.g. Maya" class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-lg font-semibold text-slate-800 bg-white">
+                </div>
+                <div>
+                    <label for="welcomeClass" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Your Class</label>
+                    <input type="text" id="welcomeClass" required maxlength="20" autocomplete="off" list="welcomeClassList" placeholder="e.g. Grade 5-A" class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-lg font-semibold text-slate-800 bg-white">
+                    <datalist id="welcomeClassList"></datalist>
+                </div>
+                <button type="submit" class="w-full mt-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-playful text-xl font-bold shadow-lg transition active:scale-95">Let's Walk! 🚀</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TEACHER PASSWORD MODAL -->
+    <div id="teacherPwModal" class="fixed inset-0 z-[70] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-playful text-xl font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-lock text-emerald-600"></i> Teacher Portal</h2>
+                <button type="button" onclick="closeTeacherPassword()" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Enter the teacher password to continue.</p>
+            <form onsubmit="submitTeacherPassword(event)" class="space-y-3">
+                <input type="password" id="teacherPwInput" required autocomplete="off" placeholder="Password"
+                    class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none text-sm font-semibold">
+                <p id="teacherPwError" class="text-xs font-semibold text-rose-600 hidden">Incorrect password. Please try again.</p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeTeacherPassword()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Unlock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="studentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-playful text-2xl font-bold text-slate-800 flex items-center gap-2">
+                    <span class="text-2xl">🚀</span> Who is Playing?
+                </h2>
+                <button onclick="closeStudentModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="text-sm text-slate-500 mb-4">Choose your name from the class list or type your name below so your teacher can see your awesome score!</p>
+
+            <!-- Existing Student Quick Select -->
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Class Roster</label>
+                <div id="studentRosterList" class="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Add / Switch New Student Form -->
+            <form onsubmit="selectOrCreateStudent(event)" class="border-t border-slate-100 pt-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Or Enter Your Name</label>
+                <div class="flex gap-2">
+                    <input type="text" id="newStudentNameInput" placeholder="e.g. Maya, Leo..." maxlength="20"
+                        class="flex-grow px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-semibold">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+                        Let's Go!
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: STUDENT ASSIGNMENT CODE MODAL                                -->
+    <!-- ===================================================================== -->
+    <div id="assignmentCodeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-playful text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-indigo-600"></i>
+                    <span>Enter Teacher Assignment Code</span>
+                </h2>
+                <button onclick="closeAssignmentCodeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Paste the Assignment Code or equations shared by your teacher below to load your class problems:</p>
+            <form onsubmit="applyAssignmentCode(event)" class="space-y-3">
+                <textarea id="studentAssignmentCodeInput" rows="4" required placeholder="Paste the code from your teacher (one problem per line)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-sm font-mono font-bold text-slate-800"></textarea>
+                <p id="assignmentCodeError" class="text-xs font-semibold text-rose-600 hidden"></p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeAssignmentCodeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">Load Problems</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: TEACHER DASHBOARD & SCORE MANAGER MODAL                      -->
+    <!-- ===================================================================== -->
+    <div id="teacherModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-3.5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-playful text-xl sm:text-2xl font-bold leading-tight">Teacher Classroom Portal</h2>
+                        <p class="text-xs text-emerald-100">Manage student scores or encode & share your own series of math questions</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Teacher Portal Navigation Tabs -->
+            <div class="bg-slate-100 px-6 pt-2.5 border-b border-slate-200 flex gap-2">
+                <button type="button" id="tabBtnScores" onclick="switchTeacherTab('scores')"
+                    class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-emerald-700 border-t border-x border-slate-200 -mb-px transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span>Student Scores</span>
+                </button>
+                <button type="button" id="tabBtnQuestions" onclick="switchTeacherTab('questions')"
+                    class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-ol"></i>
+                    <span>Custom Question Series & Share</span>
+                    <span id="customQCountBadge" class="ml-1 px-2 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: STUDENT SCORES BODY -->
+            <div id="teacherTabScores" class="p-5 overflow-y-auto flex-grow space-y-5">
+                <!-- Classroom Summary Metrics -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                        <div class="text-xs font-semibold text-slate-400">Total Students</div>
+                        <div id="statTotalStudents" class="font-playful text-2xl font-bold text-slate-800 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+                        <div class="text-xs font-semibold text-emerald-600">Class Total Points</div>
+                        <div id="statTotalPoints" class="font-playful text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3">
+                        <div class="text-xs font-semibold text-indigo-600">Problems Solved</div>
+                        <div id="statTotalSolved" class="font-playful text-2xl font-bold text-indigo-700 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
+                        <div class="text-xs font-semibold text-amber-600">Top Performer</div>
+                        <div id="statTopStudent" class="font-playful text-lg font-bold text-amber-700 mt-1 truncate">—</div>
+                    </div>
+                </div>
+
+                <!-- Add New Student Bar (Teacher Quick Add) -->
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-emerald-600"></i>
+                        <span>Add Student to Roster:</span>
+                    </div>
+                    <form onsubmit="teacherAddStudent(event)" class="flex w-full sm:w-auto gap-2">
+                        <input type="text" id="teacherNewStudentInput" placeholder="Student Name..." required maxlength="20"
+                            class="flex-grow sm:w-48 px-3 py-1.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500">
+                        <input type="number" id="teacherInitialScoreInput" placeholder="Initial Score" value="0" min="0"
+                            class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm">
+                            Add
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Student Scores Table -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-2.5 px-4 font-bold">Student</th>
+                                    <th class="py-2.5 px-4 font-bold text-center">Solved / Attempts</th>
+                                    <th class="py-2.5 px-4 font-bold text-center">Accuracy</th>
+                                    <th class="py-2.5 px-4 font-bold text-center">Score (Editable)</th>
+                                    <th class="py-2.5 px-4 font-bold text-right">Quick Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacherTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: TEACHER CUSTOM QUESTION SERIES BUILDER & SHARE -->
+            <div id="teacherTabQuestions" class="hidden p-5 overflow-y-auto flex-grow space-y-4">
+                <!-- SHARE WITH STUDENTS BOX -->
+                <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-playful text-base font-bold text-indigo-950 flex items-center gap-2">
+                                <i class="fa-solid fa-share-nodes text-indigo-600"></i>
+                                <span>Share This Problem Series With Students</span>
+                            </h3>
+                            <p class="text-xs text-indigo-800">Send the direct link (if hosted online) or give students the short Assignment Code to paste via <strong>"Enter Code"</strong>.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" onclick="copyShareLink()"
+                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-link"></i>
+                                <span id="copyLinkBtnText">Copy Student Link</span>
+                            </button>
+                            <button type="button" onclick="copyAssignmentCode()"
+                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-copy"></i>
+                                <span id="copyCodeBtnText">Copy Code</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] font-bold uppercase text-indigo-500 mb-0.5">Direct Student URL (auto-loads your series)</label>
+                            <input type="text" id="shareableUrlOutput" readonly onclick="this.select()"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-mono text-slate-600 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-indigo-500 mb-0.5">Short Assignment Code</label>
+                            <textarea id="shareableCodeOutput" rows="2" readonly onclick="this.select()"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-mono font-bold text-indigo-800 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode Toggle Banner -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-playful text-sm font-bold text-emerald-900 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i>
+                            <span>Active Question Source Mode</span>
+                        </h3>
+                        <p class="text-xs text-emerald-700 mt-0.5">Choose whether the stage uses your custom encoded series below or auto-generates random problems.</p>
+                    </div>
+                    <div class="inline-flex bg-white p-1 rounded-xl border border-emerald-200 shadow-2xs shrink-0">
+                        <button type="button" id="useAutoModeBtn" onclick="setQuestionSourceMode(false)"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white">
+                            🎲 Auto-Generated
+                        </button>
+                        <button type="button" id="useCustomModeBtn" onclick="setQuestionSourceMode(true)"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            📝 My Custom Series
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Any-Math Problem Builder -->
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700">✏️ Add Any Math Problem (Elementary → Calculus &amp; Beyond)</h4>
+                        <button type="button" onclick="loadSampleMixedSeries()" class="text-[11px] font-bold text-purple-700 hover:underline">Load mixed-level sample set</button>
+                    </div>
+                    <form onsubmit="teacherAddAnyProblem(event)" class="space-y-2">
+                        <div class="flex flex-wrap gap-2">
+                            <select id="anyTopic" aria-label="Topic" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-emerald-500"><option>Arithmetic</option><option>Fractions &amp; Decimals</option><option>Percent &amp; Ratio</option><option>Algebra</option><option>Geometry &amp; Measurement</option><option>Trigonometry</option><option>Exponents &amp; Logarithms</option><option>Statistics &amp; Probability</option><option>Calculus</option><option>Word Problem</option><option>Other</option></select>
+                            <select id="anyLevel" aria-label="Level" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-emerald-500"><option>Elementary</option><option>Middle School</option><option>High School</option><option>College</option></select>
+                        </div>
+                        <textarea id="anyPrompt" rows="2" required placeholder="Question, e.g.  Solve for x: 2x + 3 = 11   •   (x+3)^2   •   d/dx (x^3 + 2x)   •   What is 15% of 80?"
+                            class="w-full px-3 py-1.5 rounded-xl border border-amber-300 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="anyAnswer" required placeholder="Correct answer: 4 • 3/4 • 3x^2+2 • 2, 3 • triangle" oninput="testAnyAnswer()"
+                                class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-emerald-500 font-mono">
+                            <input type="number" id="anyTol" step="any" min="0" placeholder="± tolerance (optional)" oninput="testAnyAnswer()" class="w-40 px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <input type="text" id="anyHint" placeholder="Hint or worked solution shown to students (optional)" class="w-full px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-emerald-500">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="anyTest" placeholder="Test a student answer…" oninput="testAnyAnswer()" class="w-48 px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm focus:outline-none focus:border-emerald-500 font-mono">
+                            <span id="anyTestResult" class="text-xs font-bold"></span>
+                            <button type="submit" class="ml-auto px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition"><i class="fa-solid fa-plus mr-1"></i>Add Problem</button>
+                        </div>
+                    </form>
+                    <details class="text-[11px] text-amber-900">
+                        <summary class="cursor-pointer font-bold">How to type math &amp; how answers are checked</summary>
+                        <p class="mt-1 leading-relaxed">Type <b>^</b> for powers (x^2), <b>/</b> for fractions (3/4), <b>sqrt(x)</b>, <b>pi</b>, <b>sin cos tan ln log log2 abs</b>, <b>30°</b> for degrees, <b>15%</b>, <b>5!</b>. Implicit multiplication works (2x, 3(x+1)). Students may answer in any equivalent form: <b>0.5 = 1/2</b>, <b>3+2x = 2x+3</b>, <b>(x+1)^2 = x^2+2x+1</b>. Several answers: separate with commas or "or" (<b>2, 3</b>). Words (e.g. <b>isosceles</b>) match ignoring case. A plain decimal answer like 0.333 also accepts 1/3.</p>
+                    </details>
+                </div>
+
+                <!-- Single Equation Encoder Form -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Add Question to Series</h4>
+                    <form onsubmit="teacherAddCustomQuestion(event)" class="flex flex-wrap items-center gap-2">
+                        <input type="number" id="customNum1" required placeholder="First #" min="0" max="999"
+                            class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 font-playful text-base font-bold text-center focus:outline-none focus:border-emerald-500">
+                        
+                        <select id="customOp" aria-label="Operator"
+                            class="px-3 py-1.5 rounded-xl border border-slate-300 font-playful text-base font-bold bg-white focus:outline-none focus:border-emerald-500">
+                            <option value="+">+ (Add)</option>
+                            <option value="−">− (Subtract)</option>
+                            <option value="×">× (Multiply)</option>
+                            <option value="÷">÷ (Divide)</option>
+                        </select>
+
+                        <input type="number" id="customNum2" required placeholder="Second #" min="1" max="999"
+                            class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 font-playful text-base font-bold text-center focus:outline-none focus:border-emerald-500">
+
+                        <span class="font-playful text-lg font-bold text-slate-400">= ?</span>
+
+                        <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Add to Series</span>
+                        </button>
+                    </form>
+                    <p id="customQErrorMsg" class="text-xs font-semibold text-rose-600 mt-1.5 hidden"></p>
+                </div>
+
+                <!-- Bulk Paste Encoder -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Or Quick-Encode Multiple Equations (One per line)</h4>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="loadPresetPemdasSeries(); renderCustomQuestionsManager(); flashTeacherToast();"
+                                class="text-[11px] font-bold text-purple-700 hover:underline">
+                                Load 12 PEMDAS Set
+                            </button>
+                            <span class="text-[11px] text-slate-400">• <code>question =&gt; answer || hint</code> or plain expressions</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <textarea id="bulkQuestionsInput" rows="2" placeholder="Examples:&#10;15 + 4 * 3 - 10 / 2&#10;3/4 + 1/2&#10;Solve for x: 2x + 3 = 11 => 4 || Subtract 3 first&#10;[Calculus|College] d/dx (x^3) => 3x^2"
+                            class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-emerald-500"></textarea>
+                        <button type="button" onclick="teacherBulkAddQuestions()"
+                            class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0">
+                            <i class="fa-solid fa-file-import mr-1"></i> Import Lines
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Encoded Questions Queue List -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Encoded Question Sequence</span>
+                        <button type="button" onclick="teacherClearCustomQuestions()" class="text-xs font-bold text-rose-600 hover:underline">
+                            Clear All
+                        </button>
+                    </div>
+                    <div id="customQuestionsList" class="divide-y divide-slate-100 max-h-40 overflow-y-auto bg-white">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-50 px-6 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="resetConfirmBtn" onclick="handleResetAllScores()"
+                        class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Reset All Scores
+                    </button>
+                    <span id="teacherToastMsg" class="text-xs font-semibold text-emerald-600 hidden">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Saved!
+                    </span>
+                </div>
+                <button onclick="closeTeacherModal()" class="px-5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition">
+                    Done & Return to Class
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // --- 1. AUDIO SYNTHESIZER (Web Audio API - Zero External Assets) ---
+        let soundEnabled = true;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // Ignore audio errors if blocked before user gesture
+            }
+        }
+
+        function playFootstepSound(stepIndex) {
+            const notes = [330, 392, 440, 523.25, 587.33];
+            const note = notes[stepIndex % notes.length];
+            playTone(note, 'sine', 0.12, 0, 0.08);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.15, 0, 0.18);
+            playTone(659.25, 'triangle', 0.15, 0.1, 0.18);
+            playTone(783.99, 'triangle', 0.15, 0.2, 0.18);
+            playTone(1046.50, 'triangle', 0.35, 0.3, 0.2);
+        }
+
+        function playWrongSound() {
+            playTone(240, 'sawtooth', 0.18, 0, 0.12);
+            playTone(190, 'sawtooth', 0.28, 0.15, 0.12);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-indigo-600';
+                text.textContent = 'Sound On';
+                playTone(523.25, 'sine', 0.1, 0, 0.1);
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                text.textContent = 'Muted';
+            }
+        }
+
+        // --- 2. STATE & PERSISTENT STORAGE (localStorage + URL Share Params) ---
+        const STORAGE_KEY = 'mathwalkers_classroom_v1';
+        const AVATARS = ['🦊', '🐼', '🦁', '🐸', '🦄', '🐙', '🐯', '🐨', '🦉', '🐧'];
+
+        const defaultStudents = [
+            { id: 's1', name: 'Maya', avatar: '🦊', score: 40, solved: 4, attempts: 4, streak: 2 },
+            { id: 's2', name: 'Leo', avatar: '🦁', score: 30, solved: 3, attempts: 4, streak: 1 },
+            { id: 's3', name: 'Zoe', avatar: '🦄', score: 50, solved: 5, attempts: 5, streak: 5 },
+            { id: 's4', name: 'Noah', avatar: '🐼', score: 20, solved: 2, attempts: 3, streak: 0 }
+        ];
+
+        const PRESET_PEMDAS_EXPRESSIONS = [
+            '15 + 4 × 3 - 10 ÷ 2',
+            '24 ÷ 6 + 8 × 2 - 5',
+            '30 - 3 × 5 + 18 ÷ 3',
+            '7 × 4 - 16 ÷ 4 + 9',
+            '45 ÷ 5 + 6 × 3 - 12',
+            '50 - 8 × 4 + 21 ÷ 7',
+            '12 + 36 ÷ 6 × 2 - 8',
+            '9 × 3 - 25 ÷ 5 + 14',
+            '64 ÷ 8 + 7 × 5 - 19',
+            '40 - 4 × 6 + 32 ÷ 4',
+            '18 + 5 × 6 - 27 ÷ 9',
+            '72 ÷ 9 + 4 × 7 - 15'
+        ];
+
+        let appState = {
+            students: [],
+            activeStudentId: 's1',
+            questionCount: 1,
+            selectedOp: 'add',
+            customQuestions: [],
+            useCustomQuestions: false,
+            customIndex: 0,
+            explainLang: 'en',
+            stickMode: true
+        };
+
+        let currentProblem = {
+            num1: 3,
+            operator: '+',
+            num2: 4,
+            tokens: [3, '+', 4],
+            displayText: '3 + 4',
+            answer: 7,
+            answered: false
+        };
+
+        let lastFeedbackState = 'none';
+        let lastWrongVal = null;
+
+        function normalizeMathTokenOp(rawOp) {
+            if (rawOp === '-' || rawOp === '−') return '−';
+            if (rawOp === '*' || rawOp === 'x' || rawOp === 'X' || rawOp === '×') return '×';
+            if (rawOp === '/' || rawOp === '÷') return '÷';
+            return '+';
+        }
+
+        // Safely evaluates an alternating sequence of numbers and math operators respecting order of operations (×, ÷ before +, −)
+        function evaluateExpressionTokens(tokens) {
+            if (!Array.isArray(tokens) || tokens.length === 0 || tokens.length % 2 === 0) return null;
+
+            const working = [...tokens];
+            for (let i = 0; i < working.length; i++) {
+                if (i % 2 === 0) {
+                    if (typeof working[i] !== 'number' || isNaN(working[i])) return null;
+                } else if (!['+', '−', '×', '÷'].includes(working[i])) {
+                    return null;
+                }
+            }
+
+            // Pass 1: Multiplication and Division left-to-right
+            const pass1 = [working[0]];
+            for (let i = 1; i < working.length; i += 2) {
+                const op = working[i];
+                const nextNum = working[i + 1];
+                if (op === '×' || op === '÷') {
+                    const prevNum = pass1.pop();
+                    if (op === '×') {
+                        pass1.push(prevNum * nextNum);
+                    } else {
+                        if (nextNum === 0 || prevNum % nextNum !== 0) return null;
+                        pass1.push(prevNum / nextNum);
+                    }
+                } else {
+                    pass1.push(op, nextNum);
+                }
+            }
+
+            // Pass 2: Addition and Subtraction left-to-right
+            let total = pass1[0];
+            for (let i = 1; i < pass1.length; i += 2) {
+                const op = pass1[i];
+                const nextNum = pass1[i + 1];
+                if (op === '+') total += nextNum;
+                else if (op === '−') total -= nextNum;
+            }
+
+            return total;
+        }
+
+        function buildProblemFromTokens(tokens, customId = null) {
+            const ans = evaluateExpressionTokens(tokens);
+            if (ans === null || !Number.isFinite(ans)) return null;
+            return {
+                id: customId || ('cq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                num1: tokens[0],
+                operator: tokens[1] || '+',
+                num2: tokens[2] || 0,
+                tokens: tokens,
+                displayText: tokens.join(' '),
+                answer: ans
+            };
+        }
+
+        function parseSingleExpressionToTokens(exprStr) {
+            const cleaned = String(exprStr || '')
+                .replace(/=\s*\??\s*$/, '')
+                .replace(/−/g, '-')
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .trim();
+
+            if (!cleaned) return null;
+            const match = cleaned.match(/^(\d+(?:\s*[+\-*/xX]\s*\d+)+)$/);
+            if (!match) return null;
+
+            const parts = cleaned.match(/(\d+|[+\-*/xX])/g);
+            if (!parts || parts.length < 3 || parts.length % 2 === 0) return null;
+
+            const tokens = [];
+            for (let i = 0; i < parts.length; i++) {
+                if (i % 2 === 0) {
+                    const num = parseInt(parts[i], 10);
+                    if (isNaN(num)) return null;
+                    tokens.push(num);
+                } else {
+                    tokens.push(normalizeMathTokenOp(parts[i]));
+                }
+            }
+            return tokens;
+        }
+
+        function parseAssignmentString(rawStr) {
+            if (!rawStr) return [];
+            const lines = rawStr.split(/\n+/).map(t => t.trim()).filter(Boolean);
+            const parsedList = [];
+
+            lines.forEach(line => {
+                if (line.includes('=>')) {
+                    const p = parseCustomLine(line);
+                    if (p) parsedList.push(p);
+                    return;
+                }
+                const segments = line.split(',').map(s => s.trim()).filter(Boolean);
+                segments.forEach(seg => {
+                    const tokens = parseSingleExpressionToTokens(seg);
+                    const prob = tokens ? buildProblemFromTokens(tokens) : null;
+                    const final = prob || autoExprProblem(seg);
+                    if (final) parsedList.push(final);
+                });
+            });
+
+            return parsedList;
+        }
+
+        function serializeCustomQuestionsCode() {
+            if (!appState.customQuestions || appState.customQuestions.length === 0) return '';
+            return appState.customQuestions.map(q => {
+                if (q.custom) return customLine(q);
+                const toks = Array.isArray(q.tokens) && q.tokens.length >= 3
+                    ? q.tokens
+                    : [q.num1, q.operator, q.num2];
+                return toks.map(t => {
+                    if (t === '−') return '-';
+                    if (t === '×') return 'x';
+                    if (t === '÷') return '/';
+                    return String(t);
+                }).join(' ');
+            }).join('\n');
+        }
+
+        function loadPresetPemdasSeries() {
+            const items = PRESET_PEMDAS_EXPRESSIONS
+                .map(expr => {
+                    const toks = parseSingleExpressionToTokens(expr);
+                    return toks ? buildProblemFromTokens(toks) : null;
+                })
+                .filter(Boolean);
+
+            appState.customQuestions = items;
+            appState.useCustomQuestions = true;
+            appState.customIndex = 0;
+            saveState();
+            updateHeaderUI();
+            generateNewProblem();
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
+                        appState.students = parsed.students;
+                        appState.activeStudentId = parsed.activeStudentId || parsed.students[0].id;
+                        if (Array.isArray(parsed.customQuestions)) {
+                            appState.customQuestions = parsed.customQuestions.map(q => {
+                                const toks = Array.isArray(q.tokens) && q.tokens.length >= 3
+                                    ? q.tokens
+                                    : [q.num1, q.operator, q.num2];
+                                return q.custom ? q : (buildProblemFromTokens(toks, q.id) || q);
+                            });
+                        }
+                        if (typeof parsed.useCustomQuestions === 'boolean') {
+                            appState.useCustomQuestions = parsed.useCustomQuestions;
+                        }
+                        if (typeof parsed.explainLang === 'string') {
+                            appState.explainLang = parsed.explainLang;
+                        }
+                        if (typeof parsed.stickMode === 'boolean') appState.stickMode = parsed.stickMode;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not load saved state:', e);
+            }
+
+            if (appState.students.length === 0) {
+                appState.students = JSON.parse(JSON.stringify(defaultStudents));
+                appState.activeStudentId = appState.students[0].id;
+            }
+
+            if (!appState.customQuestions || appState.customQuestions.length === 0) {
+                appState.customQuestions = PRESET_PEMDAS_EXPRESSIONS
+                    .map(expr => {
+                        const toks = parseSingleExpressionToTokens(expr);
+                        return toks ? buildProblemFromTokens(toks) : null;
+                    })
+                    .filter(Boolean);
+            }
+
+            // Check URL for Teacher Shared Assignment (?q=...)
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const sharedQ = urlParams.get('q');
+                if (sharedQ) {
+                    const imported = parseAssignmentString(sharedQ);
+                    if (imported.length > 0) {
+                        appState.customQuestions = imported;
+                        appState.useCustomQuestions = true;
+                        appState.customIndex = 0;
+                        saveState();
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not parse URL assignment:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    students: appState.students,
+                    activeStudentId: appState.activeStudentId,
+                    customQuestions: appState.customQuestions,
+                    useCustomQuestions: appState.useCustomQuestions,
+                    explainLang: appState.explainLang,
+                    stickMode: appState.stickMode
+                }));
+            } catch (e) {
+                console.warn('Could not save state:', e);
+            }
+        }
+
+        function getActiveStudent() {
+            let student = appState.students.find(s => s.id === appState.activeStudentId);
+            if (!student && appState.students.length > 0) {
+                student = appState.students[0];
+                appState.activeStudentId = student.id;
+            }
+            return student;
+        }
+
+        function updateHeaderUI() {
+            const student = getActiveStudent();
+            if (!student) return;
+            document.getElementById('studentAvatar').textContent = student.avatar;
+            document.getElementById('displayStudentName').textContent = student.name;
+            document.getElementById('displayClassName').textContent = student.className ? 'Class ' + student.className : 'Active Explorer';
+            document.getElementById('currentStudentBadge').textContent = student.name;
+            document.getElementById('displayScore').textContent = student.score;
+            document.getElementById('displayStreak').textContent = student.streak;
+
+            const modeBadge = document.getElementById('modeIndicatorBtn');
+            const opButtons = document.getElementById('operationButtons');
+            const diffSelect = document.getElementById('difficultySelect');
+
+            if (appState.useCustomQuestions && appState.customQuestions.length > 0) {
+                modeBadge.classList.remove('hidden');
+                const idx = (appState.customIndex % appState.customQuestions.length) + 1;
+                document.getElementById('modeIndicatorText').textContent = `Teacher Series (${idx}/${appState.customQuestions.length})`;
+                opButtons.classList.add('opacity-40', 'pointer-events-none');
+                diffSelect.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                modeBadge.classList.add('hidden');
+                opButtons.classList.remove('opacity-40', 'pointer-events-none');
+                diffSelect.classList.remove('opacity-40', 'pointer-events-none');
+            }
+
+            const langSelect = document.getElementById('explainLangSelect');
+            if (langSelect) {
+                langSelect.value = appState.explainLang || 'en';
+            }
+        }
+
+        // --- MATH ENGINE: parses & compares answers from elementary arithmetic up through calculus (no eval) ---
+        /*ENGINE_START*/
+        const fitFont = n => n <= 1 ? 74 : n === 2 ? 54 : n === 3 ? 44 : n <= 5 ? 34 : n <= 7 ? 26 : 20;
+        const MF = Object.assign(Object.create(null), {
+            '√': Math.sqrt, sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+            asin: Math.asin, acos: Math.acos, atan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+            ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2, exp: Math.exp,
+            floor: Math.floor, ceil: Math.ceil, round: Math.round
+        });
+        const MNAMES = [...Object.keys(MF).filter(k => /^[a-z]/.test(k)), 'pi', 'deg'].sort((a, b) => b.length - a.length);
+
+        function mTok(s) {
+            s = String(s).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·⋅]/g, '*').replace(/÷/g, '/')
+                .replace(/π/g, ' pi ').replace(/\*\*/g, '^').replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, ' deg ')
+                .replace(/(\d)\s+(\d+\/\d+)/g, '($1+$2)');
+            const raw = s.match(/log10|log2|\d+\.?\d*|\.\d+|[a-z]+|[^\s\da-z]/g) || [];
+            const out = [];
+            const push = t => {
+                const p = out[out.length - 1];
+                const end = p !== undefined && (/^[\d.]/.test(p) || p === ')' || p === '!' || p === '%' || p === 'deg' || /^[a-z]$/.test(p) || p === 'pi');
+                const start = /^[\d.]/.test(t) || t === '(' || t === 'pi' || /^[a-z]$/.test(t) || !!MF[t];
+                if (end && start) out.push('*');
+                out.push(t);
+            };
+            raw.forEach(w => {
+                if (!/^[a-z]/.test(w) || MF[w] || w === 'pi' || w === 'deg') { push(w); return; }
+                let i = 0, hit = false;
+                while (i < w.length) {
+                    const n = MNAMES.find(x => w.startsWith(x, i));
+                    if (n) { push(n); i += n.length; hit = true; } else { push(w[i]); i++; }
+                }
+                if (w.length >= 3 && !hit) throw 0; // ordinary word, not math
+            });
+            return out;
+        }
+
+        function mParse(t) {
+            let p = 0;
+            const pk = () => t[p], nx = () => t[p++];
+            const expr = () => { let v = term(); while (pk() === '+' || pk() === '-') { const o = nx(); v = [o, v, term()]; } return v; };
+            const term = () => { let v = unary(); while (pk() === '*' || pk() === '/') { const o = nx(); v = [o, v, unary()]; } return v; };
+            const unary = () => { if (pk() === '-') { nx(); return ['neg', unary()]; } if (pk() === '+') { nx(); return unary(); } return pow(); };
+            const pow = () => { const b = post(); if (pk() === '^') { nx(); return ['^', b, unary()]; } return b; };
+            const post = () => { let v = atom(); while (pk() === '!' || pk() === '%' || pk() === 'deg') v = [nx(), v]; return v; };
+            const atom = () => {
+                const x = nx();
+                if (x === undefined) throw 0;
+                if (x === '(') { const v = expr(); if (nx() !== ')') throw 0; return v; }
+                if (/^[\d.]/.test(x)) return ['n', parseFloat(x)];
+                if (x === 'pi') return ['n', Math.PI];
+                if (x === 'e') return ['n', Math.E];
+                if (MF[x]) return ['f', x, pk() === '(' ? atom() : post()];
+                if (/^[a-z]$/.test(x)) return ['v', x];
+                throw 0;
+            };
+            const r = expr();
+            if (p !== t.length) throw 0;
+            return r;
+        }
+
+        function mVars(n, set) {
+            if (n[0] === 'v') set.add(n[1]);
+            else if (n[0] === 'f') mVars(n[2], set);
+            else if (n[0] !== 'n') n.slice(1).forEach(c => Array.isArray(c) && mVars(c, set));
+            return set;
+        }
+
+        function mEval(n, e) {
+            switch (n[0]) {
+                case 'n': return n[1];
+                case 'v': return e[n[1]];
+                case 'neg': return -mEval(n[1], e);
+                case '+': return mEval(n[1], e) + mEval(n[2], e);
+                case '-': return mEval(n[1], e) - mEval(n[2], e);
+                case '*': return mEval(n[1], e) * mEval(n[2], e);
+                case '/': return mEval(n[1], e) / mEval(n[2], e);
+                case '^': return Math.pow(mEval(n[1], e), mEval(n[2], e));
+                case '%': return mEval(n[1], e) / 100;
+                case 'deg': return mEval(n[1], e) * Math.PI / 180;
+                case '!': { const k = mEval(n[1], e); if (k < 0 || k % 1 || k > 170) return NaN; let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; }
+                case 'f': return MF[n[1]](mEval(n[2], e));
+            }
+            return NaN;
+        }
+
+        function mCompile(s) {
+            try {
+                const t = mTok(s);
+                if (!t.length) return null;
+                const ast = mParse(t);
+                return { ast, vars: mVars(ast, new Set()) };
+            } catch (e) { return null; }
+        }
+
+        function sideForm(s) {
+            s = String(s).trim();
+            const p = s.split('=');
+            if (p.length > 2) return null;
+            if (p.length === 1) return mCompile(s);
+            const L = mCompile(p[0]), R = mCompile(p[1]);
+            if (!L || !R) return null;
+            if (/^[a-z]$/i.test(p[0].trim()) && !R.vars.size) return R; // "x = 4" is the same as "4"
+            return { ast: ['-', L.ast, R.ast], vars: new Set([...L.vars, ...R.vars]), eq: true };
+        }
+
+        function mSame(A, B, tol, loose) {
+            if (!!A.eq !== !!B.eq) return false;
+            const vars = [...new Set([...A.vars, ...B.vars])];
+            if (!vars.length) {
+                const a = mEval(A.ast, {}), b = mEval(B.ast, {});
+                if (!isFinite(a) || !isFinite(b)) return false;
+                const d = Math.abs(a - b);
+                return d <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) || (tol > 0 && d <= tol) || (loose != null && d < 0.5 * Math.pow(10, -loose) + 1e-12);
+            }
+            let ok = 0, ratio = null;
+            for (let i = 0; i < 12; i++) {
+                const env = {};
+                vars.forEach(v => env[v] = Math.round((i % 2 ? Math.random() * 0.8 + 0.1 : Math.random() * 6.4 + 0.6) * 100) / 100);
+                const a = mEval(A.ast, env), b = mEval(B.ast, env);
+                if (!isFinite(a) || !isFinite(b)) continue;
+                ok++;
+                if (A.eq) {
+                    if (Math.abs(a) < 1e-12 && Math.abs(b) < 1e-12) continue;
+                    if (Math.abs(a) < 1e-12 || Math.abs(b) < 1e-12) return false;
+                    const r = a / b;
+                    if (ratio === null) ratio = r; else if (Math.abs(r - ratio) > 1e-7 * Math.max(1, Math.abs(ratio))) return false;
+                } else if (Math.abs(a - b) > 1e-7 * Math.max(1, Math.abs(a), Math.abs(b))) return false;
+            }
+            return ok >= 2;
+        }
+
+        function splitAns(s) {
+            s = String(s).trim();
+            if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+            s = s.replace(/\s+(or|and)\s+/gi, ',');
+            const out = []; let d = 0, cur = '';
+            for (const ch of s) {
+                if (ch === '(' || ch === '[') d++;
+                if (ch === ')' || ch === ']') d--;
+                if ((ch === ',' || ch === ';') && d === 0) { out.push(cur); cur = ''; } else cur += ch;
+            }
+            out.push(cur);
+            return out.map(x => x.trim()).filter(Boolean);
+        }
+
+        function checkCustomAnswer(user, prob) {
+            const tAns = String(prob.answerText ?? prob.answer);
+            const norm = x => String(x).toLowerCase().replace(/[\s.!?]+$/g, '').replace(/\s+/g, ' ').trim();
+            if (!norm(user)) return false;
+            if (norm(user) === norm(tAns)) return true;
+            const U = splitAns(user), T = splitAns(tAns);
+            if (!U.length || U.length !== T.length) return false;
+            const used = new Set(), tol = prob.tol || 0;
+            return T.every(t => {
+                const textOnly = /^[a-z][a-z\s]+$/i.test(t.trim()) && !/^pi$/i.test(t.trim()); // plain words match as text only
+                const tf = textOnly ? null : sideForm(t);
+                const m = String(t).trim().match(/^-?\d*\.(\d+)$/);
+                const i = U.findIndex((u, j) => {
+                    if (used.has(j)) return false;
+                    const uf = sideForm(u);
+                    if (tf && uf) return mSame(uf, tf, tol, m && m[1].length >= 2 && !/^-?\d*\.?\d+$/.test(u.trim()) ? m[1].length : null);
+                    return norm(u) === norm(t);
+                });
+                if (i < 0) return false;
+                used.add(i);
+                return true;
+            });
+        }
+        /*ENGINE_END*/
+
+        // --- TEACHER: any-level problem builder, line format, samples ---
+        const splitOnce = (s, d) => { const i = s.indexOf(d); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + d.length)]; };
+
+        function buildCustomProblem(o) {
+            const clean = x => String(x || '').replace(/\s*\n\s*/g, ' ').trim();
+            return {
+                id: 'cq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                custom: true, num1: clean(o.prompt), operator: '', num2: '',
+                displayText: clean(o.prompt), answer: clean(o.answer), answerText: clean(o.answer),
+                hint: clean(o.hint), topic: clean(o.topic), level: clean(o.level), tol: o.tol || 0
+            };
+        }
+
+        function parseCustomLine(line) {
+            let topic = '', level = '';
+            const m = line.match(/^\[([^\]|]*)\|?([^\]]*)\]\s*/);
+            if (m) { topic = m[1].trim(); level = m[2].trim(); line = line.slice(m[0].length); }
+            const [lhs, rest] = splitOnce(line, '=>');
+            const [ans, hint] = splitOnce(rest, '||');
+            if (!lhs.trim() || !ans.trim()) return null;
+            return buildCustomProblem({ prompt: lhs, answer: ans, hint, topic, level });
+        }
+
+        function customLine(q) {
+            const tag = (q.topic || q.level) ? `[${q.topic}|${q.level}] ` : '';
+            return `${tag}${q.displayText} => ${q.answerText}${q.hint ? ' || ' + q.hint : ''}`;
+        }
+
+        function autoExprProblem(seg) {
+            const e = seg.replace(/=\s*\??\s*$/, '').trim();
+            const c = e ? mCompile(e) : null;
+            if (!c || c.vars.size) return null;
+            const v = mEval(c.ast, {});
+            if (!isFinite(v)) return null;
+            return buildCustomProblem({ prompt: e, answer: String(parseFloat(v.toFixed(6))) });
+        }
+
+        function teacherAddAnyProblem(e) {
+            e.preventDefault();
+            const g = id => document.getElementById(id);
+            appState.customQuestions.push(buildCustomProblem({
+                prompt: g('anyPrompt').value, answer: g('anyAnswer').value, hint: g('anyHint').value,
+                topic: g('anyTopic').value, level: g('anyLevel').value, tol: parseFloat(g('anyTol').value) || 0
+            }));
+            appState.useCustomQuestions = true;
+            ['anyPrompt', 'anyAnswer', 'anyHint', 'anyTol', 'anyTest'].forEach(id => g(id).value = '');
+            g('anyTestResult').textContent = '';
+            g('customQErrorMsg').classList.add('hidden');
+            saveState();
+            renderCustomQuestionsManager();
+            flashTeacherToast();
+        }
+
+        function testAnyAnswer() {
+            const g = id => document.getElementById(id);
+            const out = g('anyTestResult'), t = g('anyTest').value.trim(), a = g('anyAnswer').value.trim();
+            if (!t || !a) { out.textContent = ''; return; }
+            const ok = checkCustomAnswer(t, { answer: a, tol: parseFloat(g('anyTol').value) || 0 });
+            out.textContent = ok ? '✔ accepted' : '✘ not accepted';
+            out.className = 'text-xs font-bold ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+        }
+
+        const SAMPLE_MIXED = [
+            '[Arithmetic|Elementary] 7 + 8 => 15',
+            '[Arithmetic|Elementary] 6 × 7 => 42',
+            '[Fractions & Decimals|Elementary] 1/2 + 1/4 => 3/4',
+            '[Fractions & Decimals|Elementary] 0.5 × 0.4 => 0.2',
+            '[Percent & Ratio|Middle School] What is 15% of 80? => 12',
+            '[Algebra|Middle School] Solve for x: 3x − 5 = 16 => 7 || Add 5 to both sides, then divide by 3',
+            '[Geometry & Measurement|Middle School] Area of a circle with radius 3 (answer in terms of π) => 9pi || Area = π × r²',
+            '[Algebra|High School] Solve for x: x^2 − 5x + 6 = 0 => 2, 3 || Factor into (x − 2)(x − 3)',
+            '[Algebra|High School] Expand: (x + 3)^2 => x^2 + 6x + 9',
+            '[Trigonometry|High School] Evaluate: sin(30°) => 1/2',
+            '[Exponents & Logarithms|High School] Evaluate: log2(32) => 5 || 2 to what power makes 32?',
+            '[Statistics & Probability|High School] Find the mean of 4, 8, 15, 16, 23, 42 => 18',
+            '[Calculus|College] Differentiate: d/dx (x^3 + 2x) => 3x^2 + 2 || Power rule on each term',
+            '[Calculus|College] Evaluate the integral of 3x^2 from 0 to 2 => 8'
+        ];
+
+        function loadSampleMixedSeries() {
+            appState.customQuestions = parseAssignmentString(SAMPLE_MIXED.join('\n'));
+            appState.useCustomQuestions = true;
+            appState.customIndex = 0;
+            saveState();
+            renderCustomQuestionsManager();
+            flashTeacherToast();
+            generateNewProblem();
+        }
+
+        // --- STICKMAN MODE: yellow stick figures carrying glowing numerals, plus action effects ---
+        const stickOn = () => document.body.classList.contains('stick');
+        const FX_SYMS = ['∑', 'π', '∞', '∫', '√', 'θ', 'Δ', '≠', '±', '÷', '×', 'e', 'f(x)', 'i', '%', 'x²'];
+
+        function applyStickMode() {
+            document.body.classList.toggle('stick', !!appState.stickMode);
+            const t = document.getElementById('stickToggleText');
+            if (t) t.textContent = appState.stickMode ? 'Stickman Mode: ON' : 'Stickman Mode';
+        }
+
+        function toggleStickMode() {
+            appState.stickMode = !appState.stickMode;
+            saveState();
+            applyStickMode();
+            document.querySelectorAll('#equationStage .amb').forEach(n => n.remove());
+            if (!currentProblem.answered) renderAndWalkEquation();
+        }
+
+        function createStickWalkerHTML(symbol, index, isMystery, compactMode) {
+            const symbolStr = String(symbol);
+            const isOperator = symbolStr !== '?' && /^[^\p{L}\p{N}]$/u.test(symbolStr);
+            const sizeClasses = compactMode
+                ? (isOperator ? 'w-7 h-16 sm:w-9 sm:h-20 md:w-10 md:h-24' : 'w-9 h-18 sm:w-12 sm:h-24 md:w-14 md:h-28')
+                : (isOperator ? 'w-12 h-24 sm:w-16 sm:h-32 md:w-20 md:h-36' : 'w-16 h-28 sm:w-24 sm:h-40 md:w-28 md:h-44');
+            const fs = isOperator ? 56 : Math.max(18, Math.min(64, fitFont(symbolStr.length) - 10));
+            const col = isMystery ? '#fb923c' : '#ffffff';
+            const glow = isMystery ? 'rgba(251,146,60,0.95)' : 'rgba(255,255,255,0.9)';
+            const Y = '#facc15';
+            const line = (pts) => `<polyline points="${pts}" fill="none" stroke="${Y}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />`;
+            return `
+                <div id="walker-${index}" class="walker-wrapper flex flex-col items-center opacity-0">
+                    <svg viewBox="0 0 100 142" class="${sizeClasses} overflow-visible select-none">
+                        <ellipse cx="50" cy="133" rx="20" ry="3.5" fill="rgba(255,255,255,0.2)" />
+                        <circle class="dust-puff" cx="68" cy="127" r="3" fill="#e5e7eb" />
+                        <g class="leg-left">${line('43,86 38,108 41,124 32,127')}</g>
+                        <g class="leg-right">${line('57,86 62,108 59,124 68,127')}</g>
+                        <g class="character-body">
+                            <g class="arm-left">${line('34,56 16,66 12,52')}</g>
+                            <g class="arm-right">${line('66,56 84,66 88,52')}</g>
+                            <line x1="50" y1="24" x2="50" y2="40" stroke="${Y}" stroke-width="5" stroke-linecap="round" />
+                            <circle cx="50" cy="14" r="10" fill="#000" stroke="${Y}" stroke-width="5" />
+                            <circle cx="46.5" cy="12.5" r="1.7" fill="#fff" /><circle cx="53.5" cy="12.5" r="1.7" fill="#fff" />
+                            <text id="walker-text-${index}" x="50" y="86" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700"
+                                font-size="${fs}" fill="${col}" style="filter: drop-shadow(0 0 5px ${glow}) drop-shadow(0 0 12px ${glow});">${symbolStr}</text>
+                        </g>
+                    </svg>
+                </div>`;
+        }
+
+        const stageEl = () => document.getElementById('equationStage');
+
+        function fxAt(el) {
+            const st = stageEl().getBoundingClientRect(), r = el.getBoundingClientRect();
+            return { x: r.left - st.left + r.width / 2, y: r.top - st.top + r.height / 2 };
+        }
+
+        function stageShake(red) {
+            const st = stageEl();
+            st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+            const f = document.getElementById('stageFlash');
+            f.style.background = red ? 'rgba(244,63,94,0.4)' : 'rgba(255,255,255,0.5)';
+            f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 });
+        }
+
+        function impactFx(el) {
+            const { x, y } = fxAt(el);
+            const ring = document.createElement('div');
+            ring.className = 'absolute rounded-full pointer-events-none';
+            ring.style.cssText = `left:${x - 12}px;top:${y + 24}px;width:24px;height:24px;border:3px solid rgba(255,255,255,0.85);z-index:5`;
+            stageEl().appendChild(ring);
+            ring.animate([{ transform: 'scale(0.3)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).onfinish = () => ring.remove();
+            playTone(110, 'sine', 0.12, 0, 0.12);
+        }
+
+        function burstFx(el) {
+            if (!el) return;
+            const { x, y } = fxAt(el);
+            stageShake(false);
+            playTone(70, 'sawtooth', 0.35, 0, 0.18);
+            const colors = ['#ffffff', '#facc15', '#fb923c', '#ef4444'];
+            for (let i = 0; i < 30; i++) {
+                const sp = document.createElement('span');
+                sp.textContent = FX_SYMS[randInt(0, FX_SYMS.length - 1)];
+                const c = colors[randInt(0, 3)];
+                sp.className = 'absolute pointer-events-none font-playful font-bold';
+                sp.style.cssText = `left:${x}px;top:${y}px;font-size:${randInt(18, 44)}px;color:${c};text-shadow:0 0 10px ${c};z-index:25`;
+                stageEl().appendChild(sp);
+                const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 240;
+                sp.animate([
+                    { transform: 'translate(0,0) rotate(0deg) scale(0.4)', opacity: 1 },
+                    { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) rotate(${randInt(-540, 540)}deg) scale(1.2)`, opacity: 0 }
+                ], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(0.1,0.7,0.3,1)' }).onfinish = () => sp.remove();
+            }
+        }
+
+        function ambientTick() {
+            if (!stickOn() || document.hidden) return;
+            const st = stageEl();
+            if (!st || st.querySelectorAll('.amb').length > 7) return;
+            const W = st.clientWidth, H = st.clientHeight;
+            const sp = document.createElement('span');
+            sp.textContent = FX_SYMS[randInt(0, FX_SYMS.length - 1)];
+            sp.className = 'amb absolute pointer-events-none font-playful font-bold text-white';
+            const size = randInt(26, 72), fromLeft = Math.random() < 0.5, y = Math.random() * H * 0.8;
+            sp.style.cssText = `left:0;top:${y}px;font-size:${size}px;opacity:0.22;text-shadow:0 0 10px #fff;z-index:1`;
+            st.appendChild(sp);
+            const x0 = fromLeft ? -90 : W + 40, x1 = fromLeft ? W + 40 : -90, y1 = Math.random() * H * 0.8 - y;
+            sp.animate([
+                { transform: `translate(${x0}px, 0) rotate(0deg)` },
+                { transform: `translate(${x1}px, ${y1}px) rotate(${randInt(-360, 360)}deg)` }
+            ], { duration: 7000 + Math.random() * 6000, easing: 'linear' }).onfinish = () => sp.remove();
+        }
+
+        function hopTick() {
+            if (!stickOn() || currentProblem.answered) return;
+            const idle = [...document.querySelectorAll('#walkersContainer .is-idle')];
+            if (!idle.length) return;
+            const el = idle[randInt(0, idle.length - 1)];
+            el.classList.add('hop');
+            setTimeout(() => el.classList.remove('hop'), 650);
+        }
+
+        // --- 3. STICKMAN NUMBER & OPERATOR SVG GENERATOR ---
+        const CHARACTER_THEMES = [
+            { fill: '#4f46e5', outline: '#312e81', limb: '#1e1b4b', shoe: '#f59e0b' },
+            { fill: '#db2777', outline: '#831843', limb: '#1e293b', shoe: '#38bdf8' },
+            { fill: '#059669', outline: '#064e3b', limb: '#1e293b', shoe: '#fb923c' },
+            { fill: '#d97706', outline: '#78350f', limb: '#1e293b', shoe: '#6366f1' },
+            { fill: '#7c3aed', outline: '#4c1d95', limb: '#1e293b', shoe: '#f43f5e' },
+            { fill: '#0284c7', outline: '#0c4a6e', limb: '#1e293b', shoe: '#eab308' }
+        ];
+
+        function createWalkingCharacterHTML(symbol, index, isMystery = false, compactMode = false) {
+            if (stickOn()) return createStickWalkerHTML(symbol, index, isMystery, compactMode);
+            const theme = isMystery
+                ? { fill: '#f59e0b', outline: '#78350f', limb: '#1e293b', shoe: '#ef4444' }
+                : CHARACTER_THEMES[index % CHARACTER_THEMES.length];
+
+            const symbolStr = String(symbol);
+            const isOperator = symbolStr !== '?' && /^[^\p{L}\p{N}]$/u.test(symbolStr);
+            const isMultiDigit = symbolStr.length >= 2;
+
+            const sizeClasses = compactMode
+                ? (isOperator
+                    ? 'w-7 h-16 sm:w-9 sm:h-20 md:w-10 md:h-24'
+                    : 'w-9 h-18 sm:w-12 sm:h-24 md:w-14 md:h-28')
+                : (isOperator
+                    ? 'w-12 h-24 sm:w-16 sm:h-32 md:w-20 md:h-36'
+                    : 'w-16 h-28 sm:w-24 sm:h-40 md:w-28 md:h-44');
+
+            const fontSize = String(isOperator ? 64 : fitFont(symbolStr.length));
+            const leftArmX = isMultiDigit ? 24 : 30;
+            const rightArmX = isMultiDigit ? 76 : 70;
+
+            return `
+                <div id="walker-${index}" class="walker-wrapper flex flex-col items-center opacity-0">
+                    <svg viewBox="0 0 100 142" class="${sizeClasses} overflow-visible select-none">
+                        <ellipse cx="50" cy="133" rx="22" ry="4.5" fill="rgba(15, 23, 42, 0.16)" />
+                        <circle class="dust-puff" cx="68" cy="127" r="4" fill="#cbd5e1" />
+                        <circle class="dust-puff" cx="76" cy="123" r="3" fill="#e2e8f0" style="animation-delay: 0.18s;" />
+
+                        <g class="leg-left">
+                            <polyline points="43,86 38,108 41,126" fill="none" stroke="${theme.limb}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M27,127 C27,120 36,119 43,121 L44,129 L27,129 Z" fill="${theme.shoe}" stroke="${theme.limb}" stroke-width="2" stroke-linejoin="round" />
+                        </g>
+
+                        <g class="leg-right">
+                            <polyline points="57,86 62,108 59,126" fill="none" stroke="${theme.limb}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M56,121 C63,119 72,120 72,127 L72,129 L55,129 Z" fill="${theme.shoe}" stroke="${theme.limb}" stroke-width="2" stroke-linejoin="round" />
+                        </g>
+
+                        <g class="character-body">
+                            <g class="arm-left">
+                                <polyline points="${leftArmX},56 14,66 10,54" fill="none" stroke="${theme.limb}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+                                <circle cx="10" cy="53" r="4.5" fill="#ffffff" stroke="${theme.limb}" stroke-width="2.2" />
+                            </g>
+
+                            <g class="arm-right">
+                                <polyline points="${rightArmX},56 86,66 90,54" fill="none" stroke="${theme.limb}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+                                <circle cx="90" cy="53" r="4.5" fill="#ffffff" stroke="${theme.limb}" stroke-width="2.2" />
+                            </g>
+
+                            <text id="walker-halo-${index}" x="50" y="84" text-anchor="middle"
+                                font-family="'Fredoka', sans-serif" font-weight="700" font-size="${fontSize}"
+                                fill="none" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+                                ${symbolStr}
+                            </text>
+                            <text id="walker-text-${index}" x="50" y="84" text-anchor="middle"
+                                font-family="'Fredoka', sans-serif" font-weight="700" font-size="${fontSize}"
+                                fill="${theme.fill}" stroke="${theme.outline}" stroke-width="3.2" stroke-linejoin="round"
+                                paint-order="stroke fill">
+                                ${symbolStr}
+                            </text>
+
+                            <g class="character-eyes">
+                                <ellipse cx="42" cy="40" rx="5.5" ry="6.5" fill="#ffffff" stroke="${theme.outline}" stroke-width="2" />
+                                <circle cx="40.5" cy="40" r="2.8" fill="#0f172a" />
+                                <circle cx="39.5" cy="38.6" r="1" fill="#ffffff" />
+
+                                <ellipse cx="58" cy="40" rx="5.5" ry="6.5" fill="#ffffff" stroke="${theme.outline}" stroke-width="2" />
+                                <circle cx="56.5" cy="40" r="2.8" fill="#0f172a" />
+                                <circle cx="55.5" cy="38.6" r="1" fill="#ffffff" />
+                            </g>
+
+                            <path d="M45,49 Q50,54 55,49" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+                            <path d="M45,49 Q50,54 55,49" fill="none" stroke="${theme.outline}" stroke-width="2" stroke-linecap="round" />
+                        </g>
+                    </svg>
+                </div>
+            `;
+        }
+
+        // --- 4. PROBLEM GENERATION & WALKING CHOREOGRAPHY ---
+        function selectOperation(op) {
+            appState.selectedOp = op;
+            document.querySelectorAll('.op-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-op') === op;
+                if (isSelected) {
+                    btn.className = 'op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'op-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:bg-white/70';
+                }
+            });
+            generateNewProblem();
+        }
+
+        function generateNewProblem() {
+            let n1, n2, ans, opSymbol, tokens, extraQ = null;
+
+            if (appState.useCustomQuestions && appState.customQuestions.length > 0) {
+                const idx = appState.customIndex % appState.customQuestions.length;
+                const q = appState.customQuestions[idx];
+                if (q.custom) {
+                    extraQ = q; tokens = null; n1 = q.displayText; opSymbol = ''; n2 = '';
+                } else {
+                    tokens = Array.isArray(q.tokens) && q.tokens.length >= 3 ? [...q.tokens] : [q.num1, q.operator, q.num2];
+                    n1 = tokens[0]; opSymbol = tokens[1]; n2 = tokens[2];
+                }
+                ans = q.answer;
+                appState.customIndex = (idx + 1) % appState.customQuestions.length;
+            } else {
+                const topic = appState.selectedOp || 'add';
+                const difficulty = document.getElementById('difficultySelect').value;
+
+                const ops = topic === 'all' ? ['add', 'sub', 'mul', 'div'] : [topic];
+                const chosenOp = ops[Math.floor(Math.random() * ops.length)];
+
+                if (chosenOp === 'add') {
+                    opSymbol = '+';
+                    if (difficulty === 'easy') { n1 = randInt(1, 9); n2 = randInt(1, 9); }
+                    else if (difficulty === 'medium') { n1 = randInt(10, 35); n2 = randInt(5, 25); }
+                    else { n1 = randInt(25, 75); n2 = randInt(15, 65); }
+                    ans = n1 + n2;
+                } else if (chosenOp === 'sub') {
+                    opSymbol = '−';
+                    if (difficulty === 'easy') { n2 = randInt(1, 8); n1 = n2 + randInt(1, 9); }
+                    else if (difficulty === 'medium') { n2 = randInt(5, 20); n1 = n2 + randInt(5, 30); }
+                    else { n2 = randInt(15, 45); n1 = n2 + randInt(12, 55); }
+                    ans = n1 - n2;
+                } else if (chosenOp === 'mul') {
+                    opSymbol = '×';
+                    if (difficulty === 'easy') { n1 = randInt(2, 5); n2 = randInt(1, 5); }
+                    else if (difficulty === 'medium') { n1 = randInt(3, 9); n2 = randInt(3, 9); }
+                    else { n1 = randInt(6, 12); n2 = randInt(4, 12); }
+                    ans = n1 * n2;
+                } else {
+                    opSymbol = '÷';
+                    if (difficulty === 'easy') { n2 = randInt(2, 5); ans = randInt(1, 5); }
+                    else if (difficulty === 'medium') { n2 = randInt(3, 8); ans = randInt(3, 9); }
+                    else { n2 = randInt(4, 12); ans = randInt(4, 12); }
+                    n1 = n2 * ans;
+                }
+                tokens = [n1, opSymbol, n2];
+            }
+
+            currentProblem = {
+                num1: n1,
+                operator: opSymbol,
+                num2: n2,
+                tokens: tokens,
+                displayText: tokens ? tokens.join(' ') : n1,
+                answer: ans,
+                answered: false
+            };
+
+            if (extraQ) Object.assign(currentProblem, { custom: true, promptText: extraQ.displayText, answerText: extraQ.answerText, hint: extraQ.hint || '', topic: extraQ.topic || '', level: extraQ.level || '', tol: extraQ.tol || 0 });
+            document.getElementById('symbolPad').classList.toggle('hidden', !extraQ);
+
+            lastFeedbackState = 'none';
+            lastWrongVal = null;
+
+            const input = document.getElementById('answerInput');
+            input.value = '';
+            input.disabled = false;
+            document.getElementById('submitBtn').classList.remove('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('visualExplainerContainer').classList.add('hidden');
+            document.getElementById('questionCounterBadge').textContent = `Problem #${appState.questionCount}${extraQ && extraQ.topic ? ' • ' + extraQ.topic : ''}`;
+
+            updateHeaderUI();
+            renderAndWalkEquation();
+            setTimeout(() => input.focus(), 400);
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function changeSettings() {
+            generateNewProblem();
+        }
+
+        let walkItemCount = 0, walkRun = 0;
+
+        function mathToWalkItems(txt) {
+            const m = String(txt).replace(/\*\*/g, '^').match(/\d+\.?\d*|\.\d+|[A-Za-z]+|[^\s]/g) || [];
+            return m.map(t => t === '*' ? '×' : t === '/' ? '÷' : t === '-' ? '−' : /^sqrt$/i.test(t) ? '√' : t);
+        }
+
+        // Every character starts off a random side of the stage and zig-zags in along its own random path
+        function renderAndWalkEquation() {
+            const run = ++walkRun;
+            const wt = document.getElementById('waveTitle');
+            if (wt) {
+                wt.textContent = 'WAVE ' + appState.questionCount;
+                wt.animate([{ opacity: 0, transform: 'translateX(-50%) scale(2)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], { duration: 500, easing: 'ease-out' });
+            }
+            const container = document.getElementById('walkersContainer');
+            const stagePrompt = document.getElementById('stagePromptText');
+            const card = document.getElementById('promptCard');
+            stagePrompt.innerHTML = `<i class="fa-solid fa-person-walking mr-1.5"></i> Watch the stickman numbers walk in from everywhere!`;
+
+            let items, compact;
+            if (currentProblem.custom) {
+                const full = currentProblem.promptText || '';
+                const hasWords = /[A-Za-z]{4,}/.test(full.replace(/sqrt|cbrt|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|log|exp|abs/gi, ''));
+                const mathPart = hasWords ? (full.includes(':') ? full.slice(full.lastIndexOf(':') + 1) : '') : full;
+                let syms = mathToWalkItems(mathPart.trim());
+                if (syms.length > 16) syms = [];
+                items = syms.map(sym => ({ symbol: sym, mystery: false }));
+                if (syms.length) items.push({ symbol: syms.includes('=') ? '→' : '=', mystery: false });
+                items.push({ symbol: '?', mystery: true });
+                card.textContent = full;
+                card.classList.toggle('hidden', !(hasWords || syms.length === 0));
+                compact = items.length > 5;
+            } else {
+                card.classList.add('hidden');
+                const exprTokens = Array.isArray(currentProblem.tokens) && currentProblem.tokens.length >= 3
+                    ? currentProblem.tokens
+                    : [currentProblem.num1, currentProblem.operator, currentProblem.num2];
+                compact = exprTokens.length > 3;
+                items = [...exprTokens.map(sym => ({ symbol: sym, mystery: false })), { symbol: '=', mystery: false }, { symbol: '?', mystery: true }];
+            }
+            walkItemCount = items.length;
+
+            container.innerHTML = items.map((item, idx) => createWalkingCharacterHTML(item.symbol, idx, item.mystery, compact)).join('');
+
+            const stage = document.getElementById('equationStage').getBoundingClientRect();
+            const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const order = items.map((_, i) => i).sort(() => Math.random() - 0.5);
+            const gap = items.length > 6 ? 110 : 200;
+            let arrived = 0;
+
+            order.forEach((idx, k) => {
+                const el = document.getElementById(`walker-${idx}`);
+                if (!el) return;
+                const r = el.getBoundingClientRect();
+                const pad = 40, side = randInt(0, 3);
+                let sx, sy;
+                if (side === 0) { sx = stage.left + Math.random() * stage.width; sy = stage.top - r.height - pad; }
+                else if (side === 1) { sx = stage.right + pad; sy = stage.top + Math.random() * stage.height; }
+                else if (side === 2) { sx = stage.left + Math.random() * stage.width; sy = stage.bottom + pad; }
+                else { sx = stage.left - r.width - pad; sy = stage.top + Math.random() * stage.height; }
+                const dx = sx - r.left, dy = sy - r.top;
+                const j = (f = 1) => (Math.random() - 0.5) * 240 * f;
+                const dur = 1600 + Math.random() * 1000;
+
+                setTimeout(() => {
+                    if (run !== walkRun) return;
+                    el.classList.remove('opacity-0');
+                    el.classList.add('is-walking');
+                    playFootstepSound(k);
+                    const finish = () => {
+                        if (run !== walkRun) return;
+                        el.classList.remove('is-walking');
+                        el.classList.add('is-idle');
+                        if (stickOn()) impactFx(el);
+                        if (++arrived === items.length) {
+                            stagePrompt.innerHTML = `<i class="fa-solid fa-circle-question mr-1.5"></i> What number is hiding behind the "?" stickman?`;
+                            if (stickOn()) stageShake(false);
+                        }
+                    };
+                    if (reduce) { finish(); return; }
+                    el.animate([
+                        { transform: `translate(${dx}px, ${dy}px)` },
+                        { transform: `translate(${dx * 0.6 + j()}px, ${dy * 0.6 + j()}px)`, offset: 0.35 },
+                        { transform: `translate(${dx * 0.25 + j(0.6)}px, ${dy * 0.25 + j(0.6)}px)`, offset: 0.7 },
+                        { transform: 'translate(0px, 0px)' }
+                    ], { duration: dur, easing: 'ease-in-out' }).onfinish = finish;
+                }, k * gap + 50);
+            });
+        }
+
+        function replayWalkAnimation() {
+            if (currentProblem.answered) return;
+            renderAndWalkEquation();
+        }
+
+        function appendDigit(digit) {
+            const input = document.getElementById('answerInput');
+            if (input.disabled) return;
+            if (input.value.length < 18) {
+                input.value += String(digit);
+            }
+        }
+
+        function clearDigit() {
+            const input = document.getElementById('answerInput');
+            if (input.disabled) return;
+            input.value = input.value.slice(0, -1);
+        }
+
+        // --- 5. ANSWER CHECKING & MULTILINGUAL VISUAL STEP-BY-STEP EXPLAINER ---
+        const EXPLAIN_TRANSLATIONS = {
+            en: {
+                helperTitle: 'Visual Math Helper',
+                add: (a, b) => `Start with ${a} items, then walk ${b} more items over to join them. Count all of them together!`,
+                sub: (a, b) => `Start with ${a} items, then take away ${b} of them (shown faded out). Count how many remain!`,
+                mul: (a, b) => `Make ${a} equal groups with ${b} items inside each group. Count the total across all groups!`,
+                div: (a, b) => `Share ${a} items equally into ${b} baskets. How many items land in each basket?`,
+                pemdasIntro: (stepsText, ans) => `Order of Operations (× & ÷ first, then + & −): ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `Green = Kept (${k}) • Gray = Taken away (${r})`,
+                groupLabel: (i) => `Group ${i}`,
+                tensStep: (t1, t2, sum) => `Step 1 (Tens): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `Step 2 (Ones): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `Step 3 (Combine): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `Start at ${a} and count backwards by ${b} steps to reach ${ans}.`,
+                mulLarge: (a, b) => `Add ${b} together ${a} times:`,
+                divLarge: (a, b, ans) => `Think multiplication in reverse: ${b} × ? = ${a}. Since ${b} × ${ans} = ${a}, the answer is ${ans}!`
+            },
+            ja: {
+                helperTitle: 'ビジュアル算数ガイド',
+                add: (a, b) => `最初に ${a} 個あり、そこに ${b} 個が歩いて加わります。全部でいくつになるか数えよう！`,
+                sub: (a, b) => `最初に ${a} 個あり、そのうち ${b} 個を引きます（うすい色）。残りはいくつかな？`,
+                mul: (a, b) => `${b} 個ずつのグループを ${a} つ作ります。全部合わせていくつになるか数えよう！`,
+                div: (a, b) => `${a} 個を ${b} つのカゴに同じ数ずつ分けます。1つのカゴにいくつ入るかな？`,
+                pemdasIntro: (stepsText, ans) => `計算の順序（×と÷を先に計算し、次に＋と−を計算）：${stepsText} = ${ans}。`,
+                keptRemoved: (k, r) => `緑 = 残り (${k}) • グレー = 引いた数 (${r})`,
+                groupLabel: (i) => `グループ ${i}`,
+                tensStep: (t1, t2, sum) => `ステップ1 (十の位): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `ステップ2 (一の位): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `ステップ3 (合計): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `${a} から ${b} つ後ろに数えると ${ans} になります。`,
+                mulLarge: (a, b) => `${b} を ${a} 回足します:`,
+                divLarge: (a, b, ans) => `かけ算の逆で考えよう: ${b} × ? = ${a}。${b} × ${ans} = ${a} なので、答えは ${ans} です！`
+            },
+            tl: {
+                helperTitle: 'Gabay sa Pagbilang (Visual Helper)',
+                add: (a, b) => `Magsimula sa ${a} bagay, tapos magdagdag ng ${b} pa. Bilangin lahat nang magkasama!`,
+                sub: (a, b) => `Magsimula sa ${a} bagay, tapos bawasan ng ${b} (nakakupas). Bilangin kung ilan ang natira!`,
+                mul: (a, b) => `Gumawa ng ${a} pare-parehong grupo na may ${b} bagay bawat isa. Bilangin lahat!`,
+                div: (a, b) => `Hatiin nang pantay ang ${a} bagay sa ${b} basket. Ilan ang laman ng bawat basket?`,
+                pemdasIntro: (stepsText, ans) => `Pagkakasunod ng operasyon (× at ÷ muna, saka + at −): ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `Berde = Natira (${k}) • Abo = Binawas (${r})`,
+                groupLabel: (i) => `Grupo ${i}`,
+                tensStep: (t1, t2, sum) => `Hakbang 1 (Sampuan): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `Hakbang 2 (Isahan): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `Hakbang 3 (Pagsamahin): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `Magsimula sa ${a} at magbilang paatras nang ${b} hakbang para marating ang ${ans}.`,
+                mulLarge: (a, b) => `Pagsamahin ang ${b} nang ${a} beses:`,
+                divLarge: (a, b, ans) => `Isipin ang pabaliktad na multiplication: ${b} × ? = ${a}. Dahil ${b} × ${ans} = ${a}, ang sagot ay ${ans}!`
+            },
+            ko: {
+                helperTitle: '시각적 수학 도우미',
+                add: (a, b) => `먼저 ${a}개가 있고, ${b}개가 더 걸어와 합쳐집니다. 모두 몇 개인지 세어보세요!`,
+                sub: (a, b) => `먼저 ${a}개가 있고, 그중 ${b}개를 뺍니다(흐린 색). 몇 개가 남았는지 세어보세요!`,
+                mul: (a, b) => `한 묶음에 ${b}개씩 ${a}개의 똑같은 묶음을 만듭니다. 전체 개수를 세어보세요!`,
+                div: (a, b) => `${a}개를 ${b}개의 바구니에 똑같이 나눕니다. 한 바구니에 몇 개씩 들어갈까요?`,
+                pemdasIntro: (stepsText, ans) => `연산 순서(×, ÷ 먼저, 그다음 +, −): ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `초록 = 남은 수 (${k}) • 회색 = 뺀 수 (${r})`,
+                groupLabel: (i) => `묶음 ${i}`,
+                tensStep: (t1, t2, sum) => `1단계 (십의 자리): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `2단계 (일의 자리): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `3단계 (합치기): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `${a}에서 뒤로 ${b}만큼 세면 ${ans}이(가) 됩니다.`,
+                mulLarge: (a, b) => `${b}을(를) ${a}번 더하세요:`,
+                divLarge: (a, b, ans) => `곱셈을 거꾸로 생각해 보세요: ${b} × ? = ${a}. ${b} × ${ans} = ${a}이므로 정답은 ${ans}입니다!`
+            },
+            es: {
+                helperTitle: 'Ayudante Visual de Matemáticas',
+                add: (a, b) => `Empieza con ${a} elementos y suma ${b} más que vienen caminando. ¡Cuéntalos todos juntos!`,
+                sub: (a, b) => `Empieza con ${a} elementos y quita ${b} de ellos (los grises). ¡Cuenta cuántos quedan!`,
+                mul: (a, b) => `Forma ${a} grupos iguales con ${b} elementos en cada grupo. ¡Cuenta el total!`,
+                div: (a, b) => `Reparte ${a} elementos en partes iguales en ${b} canastas. ¿Cuántos hay en cada canasta?`,
+                pemdasIntro: (stepsText, ans) => `Jerarquía de operaciones (× y ÷ primero, luego + y −): ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `Verde = Quedan (${k}) • Gris = Quitados (${r})`,
+                groupLabel: (i) => `Grupo ${i}`,
+                tensStep: (t1, t2, sum) => `Paso 1 (Decenas): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `Paso 2 (Unidades): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `Paso 3 (Sumar): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `Empieza en ${a} y cuenta hacia atrás ${b} pasos para llegar a ${ans}.`,
+                mulLarge: (a, b) => `Suma ${b} un total de ${a} veces:`,
+                divLarge: (a, b, ans) => `Piensa al revés: ${b} × ? = ${a}. Como ${b} × ${ans} = ${a}, ¡la respuesta es ${ans}!`
+            },
+            fr: {
+                helperTitle: 'Aide Visuelle de Maths',
+                add: (a, b) => `Commence avec ${a} objets, puis ajoute ${b} objets qui arrivent. Compte-les tous ensemble !`,
+                sub: (a, b) => `Commence avec ${a} objets, puis enlève ${b} d'entre eux (en gris). Compte combien il en reste !`,
+                mul: (a, b) => `Fais ${a} groupes égaux avec ${b} objets dans chaque groupe. Compte le total !`,
+                div: (a, b) => `Partage ${a} objets équitablement dans ${b} paniers. Combien y en a-t-il par panier ?`,
+                pemdasIntro: (stepsText, ans) => `Priorité des opérations (× et ÷ d'abord, puis + et −) : ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `Vert = Restants (${k}) • Gris = Enlevés (${r})`,
+                groupLabel: (i) => `Groupe ${i}`,
+                tensStep: (t1, t2, sum) => `Étape 1 (Dizaines) : ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `Étape 2 (Unités) : ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `Étape 3 (Total) : ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `Pars de ${a} et recule de ${b} pas pour arriver à ${ans}.`,
+                mulLarge: (a, b) => `Additionne ${b} exactement ${a} fois :`,
+                divLarge: (a, b, ans) => `Pense à l'envers : ${b} × ? = ${a}. Puisque ${b} × ${ans} = ${a}, la réponse est ${ans} !`
+            },
+            de: {
+                helperTitle: 'Visueller Mathe-Helfer',
+                add: (a, b) => `Starte mit ${a} Punkten und hole ${b} weitere dazu. Zähle alle zusammen!`,
+                sub: (a, b) => `Starte mit ${a} Punkten und nimm ${b} weg (grau). Zähle, wie viele übrig bleiben!`,
+                mul: (a, b) => `Bilde ${a} gleiche Gruppen mit jeweils ${b} Punkten. Zähle alle zusammen!`,
+                div: (a, b) => `Verteile ${a} Punkte gleichmäßig auf ${b} Körbe. Wie viele sind in jedem Korb?`,
+                pemdasIntro: (stepsText, ans) => `Punkt- vor Strichrechnung (× und ÷ zuerst, dann + und −): ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `Grün = Übrig (${k}) • Grau = Weggenommen (${r})`,
+                groupLabel: (i) => `Gruppe ${i}`,
+                tensStep: (t1, t2, sum) => `Schritt 1 (Zehner): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `Schritt 2 (Einer): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `Schritt 3 (Zusammen): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `Starte bei ${a} und zähle ${b} Schritte rückwärts bis ${ans}.`,
+                mulLarge: (a, b) => `Addiere ${b} insgesamt ${a}-mal:`,
+                divLarge: (a, b, ans) => `Denke umgekehrt: ${b} × ? = ${a}. Da ${b} × ${ans} = ${a}, ist die Antwort ${ans}!`
+            },
+            zh: {
+                helperTitle: '可视化数学小助手',
+                add: (a, b) => `先有 ${a} 个圆点，再走来 ${b} 个圆点合在一起。数一数一共有多少个！`,
+                sub: (a, b) => `先有 ${a} 个圆点，拿走其中 ${b} 个（灰色）。数一数还剩下多少个！`,
+                mul: (a, b) => `分成 ${a} 组，每组有 ${b} 个圆点。算一算一共有多少个！`,
+                div: (a, b) => `把 ${a} 个圆点平均分到 ${b} 个篮子里。每个篮子里有几个？`,
+                pemdasIntro: (stepsText, ans) => `运算顺序（先乘除后加减）：${stepsText} = ${ans}。`,
+                keptRemoved: (k, r) => `绿色 = 剩下 (${k}) • 灰色 = 拿走 (${r})`,
+                groupLabel: (i) => `第 ${i} 组`,
+                tensStep: (t1, t2, sum) => `第1步 (十位): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `第2步 (个位): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `第3步 (合并): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `从 ${a} 开始往回数 ${b} 步，就得到 ${ans}。`,
+                mulLarge: (a, b) => `把 ${b} 连续相加 ${a} 次：`,
+                divLarge: (a, b, ans) => `用乘法反过来想：${b} × ? = ${a}。因为 ${b} × ${ans} = ${a}，所以答案是 ${ans}！`
+            },
+            hi: {
+                helperTitle: 'विज़ुअल गणित सहायक',
+                add: (a, b) => `${a} बिंदुओं से शुरू करें, फिर ${b} और बिंदु जोड़ें। सबको एक साथ गिनें!`,
+                sub: (a, b) => `${a} बिंदुओं से शुरू करें, फिर उनमें से ${b} हटा दें (धूसर रंग)। गिनें कि कितने बचे!`,
+                mul: (a, b) => `${a} बराबर समूह बनाएं, प्रत्येक समूह में ${b} बिंदु रखें। कुल गिनें!`,
+                div: (a, b) => `${a} बिंदुओं को ${b} टोकरियों में बराबर बांटें। हर टोकरी में कितने हैं?`,
+                pemdasIntro: (stepsText, ans) => `संक्रियाओं का क्रम (पहले × और ÷, फिर + और −): ${stepsText} = ${ans}।`,
+                keptRemoved: (k, r) => `हरा = बचे हुए (${k}) • धूसर = हटाए गए (${r})`,
+                groupLabel: (i) => `समूह ${i}`,
+                tensStep: (t1, t2, sum) => `चरण 1 (दहाई): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `चरण 2 (इकाई): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `चरण 3 (जोड़ें): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `${a} से शुरू करें और ${b} कदम पीछे गिनें, आप ${ans} पर पहुंचेंगे।`,
+                mulLarge: (a, b) => `${b} को ${a} बार जोड़ें:`,
+                divLarge: (a, b, ans) => `उल्टा गुणा सोचें: ${b} × ? = ${a}। चूँकि ${b} × ${ans} = ${a}, उत्तर ${ans} है!`
+            },
+            ar: {
+                helperTitle: 'مساعد الرياضيات المرئي',
+                add: (a, b) => `ابدأ بـ ${a} عناصر، ثم أضف ${b} عناصر أخرى. عدّها جميعاً معاً!`,
+                sub: (a, b) => `ابدأ بـ ${a} عناصر، ثم اطرح منها ${b} (باللون الرمادي). كم تبقى؟`,
+                mul: (a, b) => `كوّن ${a} مجموعات متساوية في كل منها ${b} عناصر. عدّ المجموع الكلي!`,
+                div: (a, b) => `وزّع ${a} عناصر بالتساوي على ${b} سلال. كم عنصراً في كل سلة؟`,
+                pemdasIntro: (stepsText, ans) => `ترتيب العمليات (الضرب والقسمة أولاً، ثم الجمع والطرح): ${stepsText} = ${ans}.`,
+                keptRemoved: (k, r) => `أخضر = المتبقي (${k}) • رمادي = المطروح (${r})`,
+                groupLabel: (i) => `مجموعة ${i}`,
+                tensStep: (t1, t2, sum) => `الخطوة 1 (العشرات): ${t1} + ${t2} = ${sum}`,
+                onesStep: (o1, o2, sum) => `الخطوة 2 (الآحاد): ${o1} + ${o2} = ${sum}`,
+                combineStep: (ts, os, ans) => `الخطوة 3 (المجموع): ${ts} + ${os} = ${ans}`,
+                subLarge: (a, b, ans) => `ابدأ من ${a} وعدّ تنازلياً بمقدار ${b} خطوات لتصل إلى ${ans}.`,
+                mulLarge: (a, b) => `اجمع ${b} مع نفسه ${a} مرات:`,
+                divLarge: (a, b, ans) => `فكّر بالضرب العكسي: ${b} × ? = ${a}. بما أن ${b} × ${ans} = ${a}، فالإجابة هي ${ans}!`
+            }
+        };
+
+        function getLangPack() {
+            return EXPLAIN_TRANSLATIONS[appState.explainLang] || EXPLAIN_TRANSLATIONS.en;
+        }
+
+        function changeExplainLanguage(lang) {
+            appState.explainLang = lang;
+            saveState();
+
+            const msgEl = document.getElementById('feedbackMessage');
+            msgEl.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+            if (lastFeedbackState === 'hint') {
+                toggleHint();
+            } else if (lastFeedbackState === 'correct' || lastFeedbackState === 'wrong') {
+                msgEl.textContent = getStepByStepExplanationText();
+                buildVisualExplainer();
+            }
+        }
+
+        function checkAnswer(e) {
+            if (e) e.preventDefault();
+            if (currentProblem.answered) {
+                generateNewProblem();
+                return;
+            }
+
+            const input = document.getElementById('answerInput');
+            const userVal = input.value.trim();
+            if (!userVal) return;
+
+            const student = getActiveStudent();
+            student.attempts += 1;
+
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackMessage = document.getElementById('feedbackMessage');
+            feedbackMessage.dir = appState.explainLang === 'ar' ? 'rtl' : 'ltr';
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200', 'bg-amber-50', 'border-amber-200');
+
+            const mysteryIndex = walkItemCount - 1;
+
+            if (checkCustomAnswer(userVal, currentProblem)) {
+                currentProblem.answered = true;
+                lastFeedbackState = 'correct';
+                appState.questionCount += 1;
+                student.score += 10;
+                student.solved += 1;
+                student.streak += 1;
+                saveState();
+                updateHeaderUI();
+                playSuccessSound();
+                if (stickOn()) setTimeout(() => burstFx(document.getElementById(`walker-${walkItemCount - 1}`)), 60);
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 55,
+                        spread: 65,
+                        origin: { y: 0.65 }
+                    });
+                }
+
+                const answerStr = String(currentProblem.answer).slice(0, 9);
+                const mysteryFontSize = String(fitFont(answerStr.length));
+                const mysteryText = document.getElementById(`walker-text-${mysteryIndex}`);
+                const mysteryHalo = document.getElementById(`walker-halo-${mysteryIndex}`);
+                if (mysteryText) {
+                    mysteryText.textContent = answerStr;
+                    mysteryText.setAttribute('font-size', mysteryFontSize);
+                }
+                if (mysteryHalo) {
+                    mysteryHalo.textContent = answerStr;
+                    mysteryHalo.setAttribute('font-size', mysteryFontSize);
+                }
+                for (let i = 0; i <= mysteryIndex; i++) {
+                    const w = document.getElementById(`walker-${i}`);
+                    if (w) {
+                        w.classList.remove('is-idle', 'is-wrong');
+                        w.classList.add('is-celebrating');
+                    }
+                }
+
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200');
+                feedbackIcon.textContent = '🎉';
+                feedbackTitle.textContent = `${getRandomPraise()} (+10 pts) • ${currentProblem.custom ? 'Answer: ' + currentProblem.answer : currentProblem.displayText + ' = ' + currentProblem.answer}`;
+                feedbackTitle.className = 'font-playful text-xs sm:text-sm font-bold text-emerald-800';
+                feedbackMessage.textContent = getStepByStepExplanationText();
+
+                buildVisualExplainer();
+                document.getElementById('visualExplainerContainer').classList.remove('hidden');
+
+                input.disabled = true;
+                document.getElementById('submitBtn').classList.add('hidden');
+                const nextBtn = document.getElementById('nextBtn');
+                nextBtn.classList.remove('hidden');
+                nextBtn.focus();
+            } else {
+                lastFeedbackState = 'wrong';
+                lastWrongVal = userVal;
+                student.streak = 0;
+                saveState();
+                updateHeaderUI();
+                playWrongSound();
+                if (stickOn()) stageShake(true);
+
+                for (let i = 0; i <= mysteryIndex; i++) {
+                    const w = document.getElementById(`walker-${i}`);
+                    if (w) {
+                        w.classList.remove('is-wrong');
+                        void w.offsetWidth;
+                        w.classList.add('is-wrong');
+                    }
+                }
+
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-200');
+                feedbackIcon.textContent = '🤔';
+                feedbackTitle.textContent = `Not quite ${userVal}! Try again using the visual guide:`;
+                feedbackTitle.className = 'font-playful text-xs sm:text-sm font-bold text-rose-800';
+                feedbackMessage.textContent = getStepByStepExplanationText();
+
+                buildVisualExplainer();
+                document.getElementById('visualExplainerContainer').classList.remove('hidden');
+                input.select();
+            }
+        }
+
+        function getRandomPraise() {
+            const phrases = [
+                'Superstar Math!',
+                'Brilliant Work!',
+                'You Nailed It!',
+                'Math Wizard!',
+                'Fantastic Job!'
+            ];
+            return phrases[Math.floor(Math.random() * phrases.length)];
+        }
+
+        function toggleHint() {
+            lastFeedbackState = 'hint';
+            const pack = getLangPack();
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackMessage = document.getElementById('feedbackMessage');
+            feedbackMessage.dir = appState.explainLang === 'ar' ? 'rtl' : 'ltr';
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+            feedbackBox.classList.add('bg-amber-50', 'border-amber-200');
+            feedbackIcon.textContent = '💡';
+            feedbackTitle.textContent = pack.helperTitle;
+            feedbackTitle.className = 'font-playful text-xs sm:text-sm font-bold text-amber-800';
+            feedbackMessage.textContent = getStepByStepExplanationText();
+
+            buildVisualExplainer();
+            document.getElementById('visualExplainerContainer').classList.remove('hidden');
+        }
+
+        function buildOrderOfOperationsSteps(tokens) {
+            const steps = [];
+            const working = [...tokens];
+
+            const pass1 = [working[0]];
+            for (let i = 1; i < working.length; i += 2) {
+                const op = working[i];
+                const nextNum = working[i + 1];
+                if (op === '×' || op === '÷') {
+                    const prevNum = pass1.pop();
+                    const res = op === '×' ? prevNum * nextNum : prevNum / nextNum;
+                    steps.push(`${prevNum} ${op} ${nextNum} = ${res}`);
+                    pass1.push(res);
+                } else {
+                    pass1.push(op, nextNum);
+                }
+            }
+
+            let running = pass1[0];
+            for (let i = 1; i < pass1.length; i += 2) {
+                const op = pass1[i];
+                const nextNum = pass1[i + 1];
+                const prevRunning = running;
+                running = op === '+' ? running + nextNum : running - nextNum;
+                steps.push(`${prevRunning} ${op} ${nextNum} = ${running}`);
+            }
+
+            return steps;
+        }
+
+        function getStepByStepExplanationText() {
+            if (currentProblem.custom) return currentProblem.hint || (lastFeedbackState === 'correct' ? 'Great reasoning!' : 'Take it one step at a time, then check your work.');
+            const pack = getLangPack();
+            const tokens = Array.isArray(currentProblem.tokens) ? currentProblem.tokens : [currentProblem.num1, currentProblem.operator, currentProblem.num2];
+
+            if (tokens.length > 3) {
+                const steps = buildOrderOfOperationsSteps(tokens);
+                return pack.pemdasIntro(steps.join(' → '), currentProblem.answer);
+            }
+
+            const { num1, operator, num2 } = currentProblem;
+            if (operator === '+') {
+                return pack.add(num1, num2);
+            } else if (operator === '−') {
+                return pack.sub(num1, num2);
+            } else if (operator === '×') {
+                return pack.mul(num1, num2);
+            } else {
+                return pack.div(num1, num2);
+            }
+        }
+
+        function buildVisualExplainer() {
+            const area = document.getElementById('visualBlocksArea');
+            if (currentProblem.custom) {
+                const tag = currentProblem.topic ? `${escapeHTML(currentProblem.topic)}${currentProblem.level ? ' • ' + escapeHTML(currentProblem.level) : ''}` : '';
+                area.innerHTML = (tag ? `<span class="px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-900">${tag}</span>` : '') +
+                    (lastFeedbackState === 'correct' ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 font-mono text-[11px] font-bold text-emerald-800">✔ ${escapeHTML(currentProblem.answer)}</span>` : '');
+                return;
+            }
+            const pack = getLangPack();
+            const tokens = Array.isArray(currentProblem.tokens) ? currentProblem.tokens : [currentProblem.num1, currentProblem.operator, currentProblem.num2];
+
+            if (tokens.length > 3) {
+                const steps = buildOrderOfOperationsSteps(tokens);
+                area.innerHTML = steps.map((st, i) => `
+                    <span class="px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 font-mono text-[11px] font-bold text-indigo-900">
+                        ${i + 1}) ${escapeHTML(st)}
+                    </span>
+                `).join('');
+                return;
+            }
+
+            const { num1, operator, num2, answer } = currentProblem;
+
+            if (operator === '+') {
+                if (num1 + num2 <= 30) {
+                    const dots1 = Array(num1).fill('<span class="w-3 h-3 rounded-full bg-indigo-500 inline-block shadow-2xs"></span>').join('');
+                    const dots2 = Array(num2).fill('<span class="w-3 h-3 rounded-full bg-pink-500 inline-block shadow-2xs"></span>').join('');
+                    area.innerHTML = `
+                        <div class="flex flex-wrap gap-1 p-1 rounded-lg bg-indigo-50 border border-indigo-100 max-w-[180px]">${dots1}</div>
+                        <span class="font-playful font-bold text-base text-slate-500">+</span>
+                        <div class="flex flex-wrap gap-1 p-1 rounded-lg bg-pink-50 border border-pink-100 max-w-[180px]">${dots2}</div>
+                    `;
+                } else {
+                    const tens1 = Math.floor(num1 / 10), ones1 = num1 % 10;
+                    const tens2 = Math.floor(num2 / 10), ones2 = num2 % 10;
+                    area.innerHTML = `
+                        <div class="text-[11px] text-slate-700 flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span>${pack.tensStep(tens1 * 10, tens2 * 10, (tens1 + tens2) * 10)}</span>
+                            <span>${pack.onesStep(ones1, ones2, ones1 + ones2)}</span>
+                            <span class="font-bold text-indigo-700">${pack.combineStep((tens1 + tens2) * 10, ones1 + ones2, answer)}</span>
+                        </div>
+                    `;
+                }
+            } else if (operator === '−') {
+                if (num1 <= 28) {
+                    const kept = Array(answer).fill('<span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>').join('');
+                    const removed = Array(num2).fill('<span class="w-3 h-3 rounded-full bg-slate-300 line-through opacity-50 inline-block relative after:content-[\'×\'] after:text-[9px] after:text-rose-600 after:font-bold after:flex after:items-center after:justify-center"></span>').join('');
+                    area.innerHTML = `
+                        <div class="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-50 border border-slate-200">
+                            ${kept}${removed}
+                        </div>
+                        <div class="text-[11px] font-semibold text-slate-600">${pack.keptRemoved(answer, num2)}</div>
+                    `;
+                } else {
+                    area.innerHTML = `
+                        <div class="text-[11px] text-slate-700 font-medium">
+                            ${pack.subLarge(num1, num2, answer)}
+                        </div>
+                    `;
+                }
+            } else if (operator === '×') {
+                if (num1 * num2 <= 36) {
+                    let groupsHTML = '';
+                    for (let g = 0; g < num1; g++) {
+                        const dots = Array(num2).fill('<span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>').join('');
+                        groupsHTML += `<div class="flex flex-wrap gap-0.5 p-1 rounded-lg bg-purple-50 border border-purple-200">${dots}</div>`;
+                    }
+                    area.innerHTML = groupsHTML;
+                } else {
+                    area.innerHTML = `
+                        <div class="text-[11px] text-slate-700">
+                            ${pack.mulLarge(num1, num2)}
+                            <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">${Array(Math.min(num1, 6)).fill(num2).join(' + ')}${num1 > 6 ? ' + ...' : ''}</span>
+                        </div>
+                    `;
+                }
+            } else if (operator === '÷') {
+                if (num1 <= 36) {
+                    let basketsHTML = '';
+                    for (let b = 0; b < num2; b++) {
+                        const dots = Array(answer).fill('<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>').join('');
+                        basketsHTML += `
+                            <div class="flex flex-col items-center p-1 rounded-lg bg-amber-50 border border-amber-200">
+                                <div class="flex flex-wrap gap-0.5">${dots}</div>
+                                <span class="text-[9px] font-bold text-amber-700 mt-0.5">${pack.groupLabel(b + 1)}</span>
+                            </div>
+                        `;
+                    }
+                    area.innerHTML = basketsHTML;
+                } else {
+                    area.innerHTML = `
+                        <div class="text-[11px] text-slate-700 font-medium">
+                            ${pack.divLarge(num1, num2, answer)}
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // --- 6. STUDENT SELECTION & ASSIGNMENT CODE MODALS ---
+        function openStudentModal() { showWelcome(); }
+
+        function showWelcome() {
+            const classes = [...new Set(appState.students.map(s => s.className).filter(Boolean))];
+            document.getElementById('welcomeClassList').innerHTML = classes.map(c => `<option value="${escapeHTML(c)}"></option>`).join('');
+            document.getElementById('welcomeName').value = '';
+            document.getElementById('welcomeClass').value = '';
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+            setTimeout(() => document.getElementById('welcomeName').focus(), 50);
+        }
+
+        function startFromWelcome(e) {
+            e.preventDefault();
+            const name = document.getElementById('welcomeName').value.trim();
+            const cls = document.getElementById('welcomeClass').value.trim();
+            if (!name || !cls) return;
+            let st = appState.students.find(s => s.name.toLowerCase() === name.toLowerCase() && (s.className || '').toLowerCase() === cls.toLowerCase());
+            if (!st) {
+                st = { id: 's_' + Date.now(), name, className: cls, avatar: AVATARS[appState.students.length % AVATARS.length], score: 0, solved: 0, attempts: 0, streak: 0 };
+                appState.students.push(st);
+            }
+            appState.activeStudentId = st.id;
+            saveState();
+            updateHeaderUI();
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            generateNewProblem();
+        }
+
+        function closeStudentModal() {
+            document.getElementById('studentModal').classList.add('hidden');
+        }
+
+        function openAssignmentCodeModal() {
+            document.getElementById('assignmentCodeError').classList.add('hidden');
+            document.getElementById('studentAssignmentCodeInput').value = '';
+            document.getElementById('assignmentCodeModal').classList.remove('hidden');
+        }
+
+        function closeAssignmentCodeModal() {
+            document.getElementById('assignmentCodeModal').classList.add('hidden');
+        }
+
+        function applyAssignmentCode(e) {
+            e.preventDefault();
+            const raw = document.getElementById('studentAssignmentCodeInput').value;
+            const imported = parseAssignmentString(raw);
+            const errEl = document.getElementById('assignmentCodeError');
+
+            if (imported.length === 0) {
+                errEl.textContent = 'Invalid Assignment Code. Ask your teacher for a valid code (e.g., 6+7,14-5,4x3).';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            appState.customQuestions = imported;
+            appState.useCustomQuestions = true;
+            appState.customIndex = 0;
+            saveState();
+            closeAssignmentCodeModal();
+            generateNewProblem();
+        }
+
+        function renderStudentRoster() {
+            const list = document.getElementById('studentRosterList');
+            list.innerHTML = appState.students.map(s => {
+                const isActive = s.id === appState.activeStudentId;
+                return `
+                    <button type="button" onclick="switchStudent('${s.id}')"
+                        class="flex items-center gap-2 p-2.5 rounded-xl border text-left transition ${
+                            isActive
+                                ? 'bg-indigo-50 border-indigo-400 text-indigo-900 shadow-xs'
+                                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                        }">
+                        <span class="text-xl">${s.avatar}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-xs truncate">${escapeHTML(s.name)}</div>
+                            <div class="text-[10px] font-semibold text-indigo-600">${s.score} pts</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderCustomQuestionsList() {
+            const list = document.getElementById('customQuestionsList');
+            if (!list) return;
+            list.innerHTML = appState.customQuestions.map((q, idx) => {
+                const exprLabel = q.displayText || `${q.num1} ${q.operator} ${q.num2}`;
+                return `
+                <div class="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
+                    <div class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+                        <span class="font-playful text-base font-bold text-slate-800">${escapeHTML(exprLabel)} = <span class="text-emerald-600">${q.answer}</span></span>
+                    </div>
+                    <button type="button" onclick="teacherDeleteCustomQuestion('${q.id}')" title="Remove Question"
+                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `;
+            }).join('');
+        }
+
+        function switchStudent(studentId) {
+            appState.activeStudentId = studentId;
+            saveState();
+            updateHeaderUI();
+            closeStudentModal();
+        }
+
+        function selectOrCreateStudent(e) {
+            e.preventDefault();
+            const input = document.getElementById('newStudentNameInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            let existing = appState.students.find(s => s.name.toLowerCase() === name.toLowerCase());
+            if (!existing) {
+                existing = {
+                    id: 's_' + Date.now(),
+                    name: name,
+                    avatar: AVATARS[appState.students.length % AVATARS.length],
+                    score: 0,
+                    solved: 0,
+                    attempts: 0,
+                    streak: 0
+                };
+                appState.students.push(existing);
+            }
+
+            appState.activeStudentId = existing.id;
+            input.value = '';
+            saveState();
+            updateHeaderUI();
+            closeStudentModal();
+        }
+
+        // --- 7. TEACHER SCOREBOARD & CUSTOM QUESTION SERIES PORTAL ---
+        let resetConfirmArmed = false;
+
+        const TEACHER_PASSWORD = 'admin';
+        let teacherUnlocked = false, pendingTeacherTab = 'scores';
+
+        function openTeacherModal(tab = 'scores') {
+            if (teacherUnlocked) { openTeacherModalUnlocked(tab); return; }
+            pendingTeacherTab = tab;
+            const input = document.getElementById('teacherPwInput');
+            input.value = '';
+            document.getElementById('teacherPwError').classList.add('hidden');
+            document.getElementById('teacherPwModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function submitTeacherPassword(e) {
+            e.preventDefault();
+            const input = document.getElementById('teacherPwInput');
+            if (input.value === TEACHER_PASSWORD) {
+                teacherUnlocked = true;
+                closeTeacherPassword();
+                openTeacherModalUnlocked(pendingTeacherTab);
+            } else {
+                document.getElementById('teacherPwError').classList.remove('hidden');
+                input.select();
+            }
+        }
+
+        function closeTeacherPassword() {
+            document.getElementById('teacherPwModal').classList.add('hidden');
+        }
+
+        function openTeacherModalUnlocked(defaultTab = 'scores') {
+            resetConfirmArmed = false;
+            const resetBtn = document.getElementById('resetConfirmBtn');
+            resetBtn.innerHTML = `<i class="fa-solid fa-rotate-left mr-1"></i> Reset All Scores`;
+            switchTeacherTab(defaultTab);
+            renderTeacherDashboard();
+            renderCustomQuestionsManager();
+            document.getElementById('teacherModal').classList.remove('hidden');
+        }
+
+        function switchTeacherTab(tab) {
+            const scoresTab = document.getElementById('teacherTabScores');
+            const questionsTab = document.getElementById('teacherTabQuestions');
+            const btnScores = document.getElementById('tabBtnScores');
+            const btnQuestions = document.getElementById('tabBtnQuestions');
+
+            if (tab === 'questions') {
+                scoresTab.classList.add('hidden');
+                questionsTab.classList.remove('hidden');
+                btnQuestions.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-emerald-700 border-t border-x border-slate-200 -mb-px transition flex items-center gap-1.5';
+                btnScores.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 transition flex items-center gap-1.5';
+            } else {
+                questionsTab.classList.add('hidden');
+                scoresTab.classList.remove('hidden');
+                btnScores.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-emerald-700 border-t border-x border-slate-200 -mb-px transition flex items-center gap-1.5';
+                btnQuestions.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 transition flex items-center gap-1.5';
+            }
+        }
+
+        function closeTeacherModal() {
+            teacherUnlocked = false; // re-lock whenever the portal is closed
+            document.getElementById('teacherModal').classList.add('hidden');
+            updateHeaderUI();
+        }
+
+        function computeQuestionObject(n1, op, n2) {
+            let ans = 0;
+            if (op === '+') ans = n1 + n2;
+            else if (op === '−') ans = n1 - n2;
+            else if (op === '×') ans = n1 * n2;
+            else if (op === '÷') ans = Math.floor(n1 / n2);
+            return {
+                id: 'cq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                num1: n1,
+                operator: op,
+                num2: n2,
+                answer: ans
+            };
+        }
+
+        function setQuestionSourceMode(useCustom) {
+            const errEl = document.getElementById('customQErrorMsg');
+            if (useCustom && appState.customQuestions.length === 0) {
+                errEl.textContent = 'Please add at least one question to your series before activating Custom Series mode.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            appState.useCustomQuestions = useCustom;
+            appState.customIndex = 0;
+            saveState();
+            renderCustomQuestionsManager();
+            generateNewProblem();
+            flashTeacherToast();
+        }
+
+        function teacherAddCustomQuestion(e) {
+            e.preventDefault();
+            const n1 = parseInt(document.getElementById('customNum1').value, 10);
+            const op = document.getElementById('customOp').value;
+            const n2 = parseInt(document.getElementById('customNum2').value, 10);
+            const errEl = document.getElementById('customQErrorMsg');
+
+            if (isNaN(n1) || isNaN(n2)) return;
+
+            if (op === '−' && n1 < n2) {
+                errEl.textContent = 'For subtraction, the first number should be greater than or equal to the second number.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (op === '÷' && (n2 === 0 || n1 % n2 !== 0)) {
+                errEl.textContent = 'For division, please enter numbers that divide evenly with no remainder (e.g., 12 ÷ 3).';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            appState.customQuestions.push(computeQuestionObject(n1, op, n2));
+            appState.useCustomQuestions = true;
+            document.getElementById('customNum1').value = '';
+            document.getElementById('customNum2').value = '';
+            saveState();
+            renderCustomQuestionsManager();
+            flashTeacherToast();
+        }
+
+        function teacherBulkAddQuestions() {
+            const raw = document.getElementById('bulkQuestionsInput').value;
+            const errEl = document.getElementById('customQErrorMsg');
+            const imported = parseAssignmentString(raw);
+
+            if (imported.length === 0) {
+                errEl.textContent = 'No valid problems found. Use lines like: 8 + 5  •  3/4 + 1/2  •  Solve for x: 2x+3=11 => 4';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            appState.customQuestions.push(...imported);
+            document.getElementById('bulkQuestionsInput').value = '';
+            appState.useCustomQuestions = true;
+            saveState();
+            renderCustomQuestionsManager();
+            flashTeacherToast();
+        }
+
+        function teacherDeleteCustomQuestion(id) {
+            appState.customQuestions = appState.customQuestions.filter(q => q.id !== id);
+            if (appState.customQuestions.length === 0) {
+                appState.useCustomQuestions = false;
+            }
+            saveState();
+            renderCustomQuestionsManager();
+            flashTeacherToast();
+        }
+
+        function teacherClearCustomQuestions() {
+            appState.customQuestions = [];
+            appState.useCustomQuestions = false;
+            saveState();
+            renderCustomQuestionsManager();
+            flashTeacherToast();
+        }
+
+        function updateShareOutputs() {
+            const code = serializeCustomQuestionsCode();
+            const codeInput = document.getElementById('shareableCodeOutput');
+            const urlInput = document.getElementById('shareableUrlOutput');
+            if (!codeInput || !urlInput) return;
+
+            codeInput.value = code || '(Add questions first)';
+            const baseUrl = window.location.href.split('?')[0];
+            urlInput.value = code ? `${baseUrl}?q=${encodeURIComponent(code)}` : baseUrl;
+        }
+
+        function copyShareLink() {
+            const urlInput = document.getElementById('shareableUrlOutput');
+            if (!urlInput) return;
+            navigator.clipboard?.writeText(urlInput.value).catch(() => {});
+            const label = document.getElementById('copyLinkBtnText');
+            label.textContent = 'Link Copied!';
+            setTimeout(() => { label.textContent = 'Copy Student Link'; }, 1800);
+        }
+
+        function copyAssignmentCode() {
+            const codeInput = document.getElementById('shareableCodeOutput');
+            if (!codeInput) return;
+            navigator.clipboard?.writeText(codeInput.value).catch(() => {});
+            const label = document.getElementById('copyCodeBtnText');
+            label.textContent = 'Code Copied!';
+            setTimeout(() => { label.textContent = 'Copy Code'; }, 1800);
+        }
+
+        function renderCustomQuestionsManager() {
+            updateShareOutputs();
+            const countBadge = document.getElementById('customQCountBadge');
+            if (countBadge) countBadge.textContent = appState.customQuestions.length;
+
+            const autoBtn = document.getElementById('useAutoModeBtn');
+            const customBtn = document.getElementById('useCustomModeBtn');
+            if (appState.useCustomQuestions && appState.customQuestions.length > 0) {
+                customBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-xs';
+                autoBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+            } else {
+                autoBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-xs';
+                customBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+            }
+
+            const list = document.getElementById('customQuestionsList');
+            if (!list) return;
+
+            if (appState.customQuestions.length === 0) {
+                list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No custom questions encoded yet. Add equations above to create your custom series!</div>`;
+                return;
+            }
+
+            list.innerHTML = appState.customQuestions.map((q, idx) => `
+                <div class="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
+                    <div class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+                        <span class="font-playful text-base font-bold text-slate-800">${escapeHTML(q.displayText || (q.num1 + ' ' + q.operator + ' ' + q.num2))} = <span class="text-emerald-600">${escapeHTML(String(q.answerText ?? q.answer))}</span>${q.topic ? `<span class="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold align-middle">${escapeHTML(q.topic)}${q.level ? ' • ' + escapeHTML(q.level) : ''}</span>` : ''}</span>
+                    </div>
+                    <button type="button" onclick="teacherDeleteCustomQuestion('${q.id}')" title="Remove Question"
+                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderTeacherDashboard() {
+            const sorted = [...appState.students].sort((a, b) => b.score - a.score);
+
+            const totalStudents = sorted.length;
+            const totalPoints = sorted.reduce((acc, s) => acc + s.score, 0);
+            const totalSolved = sorted.reduce((acc, s) => acc + s.solved, 0);
+            const topStudent = sorted.length > 0 && sorted[0].score > 0 ? `${sorted[0].avatar} ${sorted[0].name}` : '—';
+
+            document.getElementById('statTotalStudents').textContent = totalStudents;
+            document.getElementById('statTotalPoints').textContent = totalPoints;
+            document.getElementById('statTotalSolved').textContent = totalSolved;
+            document.getElementById('statTopStudent').textContent = topStudent;
+
+            const tbody = document.getElementById('teacherTableBody');
+            if (sorted.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No students in roster yet. Add a student above!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sorted.map((s, idx) => {
+                const accuracy = s.attempts > 0 ? Math.round((s.solved / s.attempts) * 100) : 100;
+                const rankBadge = idx === 0 && s.score > 0 ? '🥇' : idx === 1 && s.score > 0 ? '🥈' : idx === 2 && s.score > 0 ? '🥉' : '';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-xl">${s.avatar}</span>
+                                <div>
+                                    <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span>${escapeHTML(s.name)}</span>
+                                        <span>${rankBadge}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-400">${s.className ? escapeHTML(s.className) + ' • ' : ''}Streak: ${s.streak} 🔥</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-center font-semibold text-slate-600">
+                            ${s.solved} / ${s.attempts}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+                                accuracy >= 80 ? 'bg-emerald-100 text-emerald-700' :
+                                accuracy >= 50 ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'
+                            }">
+                                ${s.attempts === 0 ? 'New' : accuracy + '%'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <div class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-xl px-2 py-1 shadow-2xs">
+                                <input type="number" value="${s.score}" min="0" step="5"
+                                    onchange="teacherUpdateScore('${s.id}', this.value)"
+                                    aria-label="Score for ${escapeHTML(s.name)}"
+                                    class="w-16 text-center font-playful font-bold text-indigo-700 focus:outline-none">
+                                <span class="text-xs text-slate-400 font-semibold">pts</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <button type="button" onclick="teacherAdjustScore('${s.id}', 10)" title="Award +10 Bonus Points"
+                                class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold text-xs transition">
+                                +10
+                            </button>
+                            <button type="button" onclick="teacherAdjustScore('${s.id}', -10)" title="Deduct 10 Points"
+                                class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold text-xs transition">
+                                -10
+                            </button>
+                            ${appState.students.length > 1 ? `
+                                <button type="button" onclick="teacherDeleteStudent('${s.id}')" title="Remove Student"
+                                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs transition">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function teacherUpdateScore(studentId, newVal) {
+            const student = appState.students.find(s => s.id === studentId);
+            if (!student) return;
+            const parsed = Math.max(0, parseInt(newVal, 10) || 0);
+            student.score = parsed;
+            saveState();
+            renderTeacherDashboard();
+            flashTeacherToast();
+        }
+
+        function teacherAdjustScore(studentId, delta) {
+            const student = appState.students.find(s => s.id === studentId);
+            if (!student) return;
+            student.score = Math.max(0, student.score + delta);
+            saveState();
+            renderTeacherDashboard();
+            flashTeacherToast();
+        }
+
+        function teacherAddStudent(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('teacherNewStudentInput');
+            const scoreInput = document.getElementById('teacherInitialScoreInput');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const initialScore = Math.max(0, parseInt(scoreInput.value, 10) || 0);
+            appState.students.push({
+                id: 's_' + Date.now(),
+                name: name,
+                avatar: AVATARS[appState.students.length % AVATARS.length],
+                score: initialScore,
+                solved: 0,
+                attempts: 0,
+                streak: 0
+            });
+
+            nameInput.value = '';
+            scoreInput.value = '0';
+            saveState();
+            renderTeacherDashboard();
+            flashTeacherToast();
+        }
+
+        function teacherDeleteStudent(studentId) {
+            if (appState.students.length <= 1) return;
+            appState.students = appState.students.filter(s => s.id !== studentId);
+            if (appState.activeStudentId === studentId) {
+                appState.activeStudentId = appState.students[0].id;
+            }
+            saveState();
+            renderTeacherDashboard();
+            flashTeacherToast();
+        }
+
+        function handleResetAllScores() {
+            const btn = document.getElementById('resetConfirmBtn');
+            if (!resetConfirmArmed) {
+                resetConfirmArmed = true;
+                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Click Again to Confirm Reset`;
+                btn.classList.add('bg-rose-600', 'text-white');
+                btn.classList.remove('bg-rose-50', 'text-rose-600');
+                return;
+            }
+
+            appState.students.forEach(s => {
+                s.score = 0;
+                s.solved = 0;
+                s.attempts = 0;
+                s.streak = 0;
+            });
+            resetConfirmArmed = false;
+            btn.innerHTML = `<i class="fa-solid fa-rotate-left mr-1"></i> Reset All Scores`;
+            btn.classList.remove('bg-rose-600', 'text-white');
+            btn.classList.add('bg-rose-50', 'text-rose-600');
+
+            saveState();
+            renderTeacherDashboard();
+            flashTeacherToast();
+        }
+
+        function flashTeacherToast() {
+            const toast = document.getElementById('teacherToastMsg');
+            toast.classList.remove('hidden');
+            clearTimeout(window._teacherToastTimer);
+            window._teacherToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 1800);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- 8. INITIALIZATION ON WINDOW LOAD ---
+        window.onload = function () {
+            loadState();
+            updateHeaderUI();
+            applyStickMode();
+            setInterval(ambientTick, 1200);
+            setInterval(hopTick, 1800);
+            showWelcome();
+        };
+    </script>
+</body>
+</html>
