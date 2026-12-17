@@ -61,7 +61,7 @@
 <main class="phone-frame" id="phoneFrame">
   <header class="top-bar">
     <div>
-      <div class="brand">BOBI</div>
+      <div class="brand">BOBI2</div>
       <div class="brand-subtitle">Your friendly American English conversation partner</div>
       <div class="prepared-by">prepared by Dr. George Cabrera</div>
     </div>
@@ -739,7 +739,7 @@ requestAnimationFrame(drawBobiFrame);
 // Only Gemini's words are used; Bobi's own voice says them.
 // After deploying bobi2-worker.js, paste your Bobi2 Worker address here, ending in /token
 // Example: https://bobi2-worker.YOUR-SUBDOMAIN.workers.dev/token
-const WORKER_TOKEN_URL = "PASTE_YOUR_BOBI2_WORKER_ADDRESS_HERE/token";
+const WORKER_TOKEN_URL = "https://bobi2-worker.nagasakisho3.workers.dev/token";
 
 const $ = id => document.getElementById(id);
 const phoneFrame = $("phoneFrame"), callBtn = $("callBtn"), replyText = $("replyText"),
