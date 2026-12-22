@@ -107,10 +107,14 @@
     /* Compact mouth overlay aligned to the original mouth area. */
     .mouth-overlay{
       position:absolute !important;
-      left:52.5% !important; top:13.0% !important;
-      width:12.5% !important; height:6.0% !important;
-      display:block !important; z-index:5;
-      transform:translate(-50%,0);
+      /* Tiny, centered mouth placement based on Cavi3's actual portrait. */
+      left:54.7% !important;
+      top:15.0% !important;
+      width:2.4% !important;
+      height:1.5% !important;
+      display:block !important;
+      z-index:5;
+      transform:translate(-50%,-50%);
       pointer-events:none;
     }
     .mouth-overlay svg{width:100%;height:100%;overflow:visible;display:block}
@@ -501,7 +505,7 @@
     settingsOverlay=document.getElementById("settingsOverlay");
 
   function setMouthFrame(frame) {
-    // Switch the four mouth drawings over Cavi3's original smile.
+    // Keep the animated mouth precisely over Cavi3's small mouth position.
     const level = Math.max(0, Math.min(3, Number(frame) || 0));
     if (buddySprite) buddySprite.setAttribute("data-mouth", String(level));
   }
