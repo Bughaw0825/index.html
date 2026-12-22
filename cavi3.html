@@ -105,7 +105,14 @@
     .buddy-wrap{position:relative;width:auto;height:min(68vh,690px);max-height:calc(100% - 66px);aspect-ratio:3/4;display:grid;place-items:center;isolation:isolate;min-height:0;animation:cavi3-idle 3s ease-in-out infinite}
     .buddy-sprite{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 10px 15px rgba(38,74,120,.13));animation:none}
     /* Compact mouth overlay aligned to the original mouth area. */
-    .mouth-overlay{display:none !important}
+    .mouth-overlay{
+      position:absolute !important;
+      left:51.3% !important; top:15.8% !important;
+      width:7.5% !important; height:3.2% !important;
+      display:block !important; z-index:5;
+      transform:translate(-50%,-50%);
+      pointer-events:none;
+    }
     .mouth-overlay svg{width:100%;height:100%;overflow:visible;display:block}
     .mouth-overlay .mouth-rest,.mouth-overlay .mouth-small,.mouth-overlay .mouth-medium,.mouth-overlay .mouth-large{display:none}
     .mouth-overlay[data-mouth="0"] .mouth-rest{display:block}
@@ -482,7 +489,11 @@
     logList=document.getElementById("logList"), logOverlay=document.getElementById("logOverlay"),
     settingsOverlay=document.getElementById("settingsOverlay");
 
-  function setMouthFrame(frame) { /* Cavi3 uses a static character portrait; no mismatched mouth overlay. */ }
+  function setMouthFrame(frame) {
+    // Switch the four mouth drawings over Cavi3's original smile.
+    const level = Math.max(0, Math.min(3, Number(frame) || 0));
+    if (buddySprite) buddySprite.setAttribute("data-mouth", String(level));
+  }
   function resetMouth() { state.mouthEnergy=0; setMouthFrame(0); }
   function setVisualState(mode,label) {
     phoneFrame.classList.remove("listening","speaking","thinking");
